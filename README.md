@@ -44,6 +44,16 @@ kaggle datasets download tbrewer/connect-4 -p data/raw/uci --unzip
 kaggle datasets download judbut/1-million-scored-connect-4-positions -p data/raw/1m --unzip
 ```
 
+Then convert the 10M CSV once into fast `.npy` files (`data/processed/evaluated/`, ~10 s):
+
+```bash
+python -m c4.data
+```
+
+> **macOS + uv:** if `python -m c4...` says `No module named 'c4'` while `pytest` works, the
+> editable-install `.pth` file was marked hidden and Python skips it. Run `export PYTHONPATH=src`
+> in that terminal (or create the venv with `python3.11 -m venv .venv` instead of `uv venv`).
+
 ## 3. Reproduce all experiments
 
 Every experiment is a single command that writes a CSV to `results/` and a 300-dpi

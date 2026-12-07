@@ -375,7 +375,8 @@ Ortak format (üç dosyada da elle değil, kodla doğrulandı):
 - **Kalite farkı (önemli, RQ2):** Tek hamlede kazanılan pozisyonlarda `evaluated` etiketi ortalama ±0,97 ve işareti %100 doğru; `scored` etiketi ortalama yalnız +0,32 / −0,25 ve işareti %10–16 oranında **yanlış** → `scored` gürültülü/zayıf bir değerlendirici (hipotez: rollout tabanlı tahmin; doğrulanmadı).
 - **`evaluated` skor dağılımı (ilk 2M satırın terminal olmayan 1,8M'i):** U şeklinde — %54,6'sı |skor| > 0,9; **tam 0 hiç yok**; |skor| ≤ 0,1 yalnız %5,0; arası düzgün yayılmış. → Skor kesin bir çözücü (solver) değeri değil, sürekli bir tahmin; "beraberlik" sınıfı ancak bir eşikle tanımlanabilir.
 - **Model hedefi önerisi:** skoru 3 sınıfa ayır (win / draw / loss, ör. eşik ±τ) → §7.3 sınıflandırıcıları ve `P(win) − P(loss)` arayüzü aynen kalır; ek olarak regresyon (skoru doğrudan tahmin) opsiyonel karşılaştırma. τ ve dosya seçimi Bartu'nun kararı.
-- Bu sayılar geçici betiklerle bulundu; rapora girmeden önce `data.py` + `tests/` içinde yeniden üretilecek.
+- **Ayna çiftleri (tüm 10M, terminal olmayan 8.999.999 pozisyon; `data.mirror_group_ids`):** birebir tekrar **0**; ama **619.794 ayna çifti** var (1,24M pozisyon, %13,8 → 8.380.205 grup). Rastgele KFold bu çiftleri train/test'e böler → E4'ün ölçeceği sızıntı gerçek. Çift içinde skor farkı ortalama 0,069 → skor kesin bir çözücü değeri değil (kesin değer olsaydı ayna çiftlerinde aynı olurdu).
+- Format bulguları artık `tests/test_data.py` içinde kilitli (yerçekimi, +1 önce oynar, skor ilk oyuncunun açısından); geri kalan sayılar geçici betiklerle bulundu, rapordan önce bir CSV'ye yazdırılacak.
 
 ---
 
@@ -394,3 +395,4 @@ Ortak format (üç dosyada da elle değil, kodla doğrulandı):
 - 2026-12-07 — Bartu — Plan ve CLAUDE.md oluşturuldu. Sıradaki: repo kurulumu, arayüz onayı, veri indirme.
 - 2026-12-07 — Bartu — Repo iskeleti kuruldu (Ataberk'in §10 işi; ona haber verildi mi kontrol et): `git init`, `requirements.txt` (sürümler sabit, Py 3.11, + `kaggle` CLI), `.gitignore`, `pyproject.toml` (`pip install -e .`, pytest `pythonpath=src`), `config.py`, README, `tests/test_config.py` (3 test geçiyor). ConnectX ortamı random vs negamax ile doğrulandı. Henüz commit yok. Sıradaki: Kaggle token → veri indir → 1M formatını §12'ye yaz.
 - 2026-12-07 — Bartu — İskelet `main`'e commit'lendi ve private GitHub reposuna gönderildi; çalışma dalı `bartu/ml-models`. Üç veri dosyası indirildi, format ve skor perspektifi çözüldü (§12.1). Sıradaki: veri seçimi kararı (scored vs evaluated, asıl UCI) → `data.py`.
+- 2026-12-07 — Bartu — 10M evaluated seçildi (§12), PR #1 açıldı. Ataberk ve Deniz için Türkçe ekip rehberi hazırlandı (Claude Docs: https://claude.ai/artifact/LTcxRbYJyjqRXpTYkPA5M7). Sıradaki: hedef değişken (τ) kararı → `data.py`.
