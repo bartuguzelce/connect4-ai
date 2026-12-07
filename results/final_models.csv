@@ -1,0 +1,2 @@
+model,n_train,test_roc_auc,test_accuracy,fit_s,file
+mlp,8785123,0.9926957668644574,0.9571427241758037,1635.75989999999,final_mlp.joblib

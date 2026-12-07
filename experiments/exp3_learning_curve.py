@@ -2,7 +2,8 @@
 
 Protocol (CLAUDE.md §8):
   1. All 9M non-terminal positions; features and binary target as in E2.
-  2. One fixed test set of 200k positions, split by MIRROR GROUP, used for every size.
+  2. One fixed test set of 200k MIRROR GROUPS (= 214,876 positions, because some groups are
+     mirror pairs), used for every size. GroupShuffleSplit counts groups, not rows.
   3. Nested training sizes 1k, 10k, 100k, 1M and the whole remaining pool (~8.8M),
      drawn from the positions not in the test set. Sizes <= 100k are repeated with 3 seeds
      because small samples vary a lot.
@@ -45,7 +46,7 @@ from sklearn.preprocessing import StandardScaler
 
 from c4 import config, data, features
 
-TEST_SIZE = 200_000
+TEST_SIZE = 200_000  # number of mirror GROUPS in the test set (214,876 positions)
 TRAIN_EVAL_CAP = 200_000  # training scores are computed on at most this many rows
 SMALL_SIZE_SEEDS = 3
 
@@ -84,7 +85,8 @@ def draw(table: pd.DataFrame, path: Path) -> None:
     ax.set_xscale("log")
     ax.set_xlabel("training positions (log scale)")
     ax.set_ylabel("ROC-AUC")
-    ax.set_title("E3: learning curves (fixed 200k mirror-grouped test set)")
+    n_test = int(table["n_test"].iloc[0])
+    ax.set_title(f"E3: learning curves (fixed mirror-grouped test set, {n_test:,} positions)")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8, ncol=2)
     fig.tight_layout()
