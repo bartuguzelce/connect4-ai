@@ -79,11 +79,11 @@
 | Kaynak | Link | İçerik | Kullanım |
 |---|---|---|---|
 | Kaggle ConnectX yarışması | https://www.kaggle.com/competitions/connect-x | `kaggle-environments` ortamı; hazır `random` ve `negamax` ajanları | Rakip ajanlar, kural doğrulama, (opsiyonel) Kaggle submission |
-| Connect-4 Game Dataset (UCI) | https://www.kaggle.com/datasets/tbrewer/connect-4 · kaynak: https://archive.ics.uci.edu/dataset/26/connect+4 | 67.557 pozisyon, 8 hamle sonrası, sınıf: win/loss/draw (ilk oyuncu "x" açısından) | Temiz, küçük eğitim seti; hızlı deneyler |
+| Connect-4 Game Dataset (UCI) | https://www.kaggle.com/datasets/tbrewer/connect-4 · kaynak: https://archive.ics.uci.edu/dataset/26/connect+4 | 67.557 pozisyon, 8 hamle sonrası, sınıf: win/loss/draw (ilk oyuncu "x" açısından) | **Kullanılmıyor (8 Ara kararı, §12).** Kaggle'daki `tbrewer` kopyası UCI değil; asıl UCI indirilmedi |
 | 1 Million Scored Connect 4 Positions (artık "10M Connect 4 positions & evaluations") | https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions | `C4_dataset_evaluated.csv`: 10.000.000 skorlu pozisyon (**ana eğitim verisi**, §12.1); `connect4_dataset_scored.csv`: 1M, gürültülü | Büyük ölçekli eğitim, öğrenme eğrisi |
 
 > ✅ **Çözüldü (7 Ara):** 1M setinin sütunları ve skorun anlamı → **§12.1**. Kısaca: Kaggle sırası (`pos_01` sol üst), `+1` ilk oyuncu, skor [−1, 1] ve **ilk oyuncunun açısından**. Dikkat: `tbrewer/connect-4` UCI değil; 1M seti artık 10M'lik ikinci bir dosya da içeriyor.
-> ⚠️ UCI formatı: 42 öznitelik `a1…g6` (sütun harfi + satır numarası, satır 1 muhtemelen **alt** satır), değerler `x / o / b`. **Yükleyiciyi yazarken birkaç pozisyonu elle çizip doğrula.**
+> ℹ️ UCI seti kullanılmıyor (8 Ara, §12). Format notu yalnız ileride gerekirse diye: 42 öznitelik `a1…g6`, değerler `x / o / b`.
 
 ---
 
@@ -349,7 +349,7 @@ class LearnedEval:
 | 7 Ara | 1M setinin sütunları ve skor anlamı | ✅ Çözüldü — aşağıdaki **§12.1**'e bak |
 | 7 Ara | **Hedef değişken** | ✅ **2 sınıf (Seçenek B):** sıradaki oyuncunun açısından skor > 0 → `win` (1), değilse `loss` (0). Gerekçe: W5/W6/W7 slaytlarındaki ikili tanımlarla birebir (2×2 karışıklık matrisi, tek ROC eğrisi, sigmoid LR); τ gibi keyfi bir eşik yok. Taban oran: %72,4 win (9M bitmemiş pozisyon). Değişmeyen: `LearnedEval` yine `P(win) − P(loss)` = `2·P(win) − 1` döndürür, `classes = [0, 1]`. 3 sınıf + τ (A) ve regresyon (C) yalnızca zaman kalırsa ek analiz. |
 | 7 Ara | E2 varsayılanları | ✅ Örnek **1M** (ilk deneme 200k idi; ızgara genişletilip 1M'e çıkıldı, ~12 dk, en fazla 3,2 GB RAM), ayna gruplu %20 test (`GroupShuffleSplit`, SEED=42), `GroupKFold(5, shuffle)`, model seçimi CV ROC-AUC ile, NB = `GaussianNB` (50 özellik). Tahmin süresi hem toplu hem **tek pozisyon** ölçülür. |
-| 7 Ara | `tbrewer/connect-4` UCI seti **değil** (oyun sonu tahtaları) → asıl UCI setini ayrıca indir mi? | ❓ Bartu karar verecek (§12.1) |
+| 7 Ara | `tbrewer/connect-4` UCI seti **değil** (oyun sonu tahtaları) → asıl UCI setini ayrıca indir mi? | ✅ **Hayır (8 Ara, Bartu).** Gerekçe: 10M `evaluated` set eğitim ve test için yeterli; takvimde yer yok. Raporun Data bölümünde tek cümleyle belirtilir ("Kaggle'daki tbrewer kopyası UCI'nin 8-ply seti değil, oyun sonu kayıtları"). Zaman kalırsa ⚪ dış doğrulama seti olarak eklenebilir. |
 | 7 Ara | "1M" yerine hangi dosya: `connect4_dataset_scored.csv` (1M, gürültülü) mı, `C4_dataset_evaluated.csv` (10M, temiz) mı? | ✅ **`C4_dataset_evaluated.csv` (10M)** ana eğitim verisi. Gerekçe: etiketler tutarlı (tek hamlede kazanılan pozisyonlarda işaret %100 doğru), tekrar yok, E3 öğrenme eğrisi 1k→10M'e uzayabilir. `scored` (1M) sadece opsiyonel "etiket kalitesi vs miktar" karşılaştırması için tutulur (zaman kalırsa). Raporda "neden 1M değil 10M" sorusuna bu gerekçe verilir. |
 | 7 Ara | Ataberk = motor, Deniz = fuzzy/turnuva ataması | ✅ İkisi de onayladı (7 Ara); değişiklik olursa Bartu bildirecek |
 | 7 Ara | Kaggle'a submission | Opsiyonel; sadece zaman kalırsa (LR veya heuristik ajanla, tek dosya) |
@@ -400,3 +400,4 @@ Ortak format (üç dosyada da elle değil, kodla doğrulandı):
 - 2026-12-07 — Bartu — İskelet `main`'e commit'lendi ve private GitHub reposuna gönderildi; çalışma dalı `bartu/ml-models`. Üç veri dosyası indirildi, format ve skor perspektifi çözüldü (§12.1). Sıradaki: veri seçimi kararı (scored vs evaluated, asıl UCI) → `data.py`.
 - 2026-12-07 — Bartu — 10M evaluated seçildi (§12), PR #1 açıldı. Ataberk ve Deniz için Türkçe ekip rehberi hazırlandı (Claude Docs: https://claude.ai/artifact/LTcxRbYJyjqRXpTYkPA5M7). Sıradaki: hedef değişken (τ) kararı → `data.py`.
 - 2026-12-07 — Bartu — PR #1 merge edildi; görev dağılımı onaylandı. Hedef **ikili** seçildi (§12). E2 1M'de bitti: en iyi MLP (test AUC 0,982, 96 µs). E3 1k→8,8M bitti: MLP 0,921→0,993, LR 10k'dan sonra düz; F3 taslağı `results/figures/`. Final MLP 8,8M ile eğitildi (`models/final_mlp.joblib`, AUC 0,9927). `eval/learned.py` (`LearnedEval`) hazır. PR #2 açık (inceleme bekliyor). Not: E3/final test seti 200k ayna grubu = 214.876 pozisyon. Sıradaki: E4 sızıntı deneyi; model dosyalarını Deniz'e ulaştırma yolu; E5 için hangi modellerin gireceği kararı.
+- 2026-12-08 — Bartu — UCI sorusu kapatıldı (indirilmeyecek, §12). PR #2 için Deniz (`mikorliva05`) reviewer olarak eklendi. Ataberk'in (`ataberkk24`) collaborator daveti hâlâ beklemede. Sıradaki: E4 sızıntı deneyi; ardından E5 model seçimi ve model dosyalarının paylaşımı (GitHub Release önerisi).
