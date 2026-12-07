@@ -63,6 +63,7 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 |---|---|---|---|
 | E0 | Data audit: format, label quality, mirror pairs (~30 s) | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` |
 | E2 figures | Model table, confusion matrix, error analysis (from E2's CSVs) | `python experiments/exp2_figures.py` | F2, F-CM, `f2_errors.png` |
+| E2b | Final-model diagnostics: full metric set, calibration, feature importance (~1 min) | `python experiments/exp2b_model_diagnostics.py` | `e2b_metrics.csv`, `e2b_calibration.csv`, `e2b_importance.csv`, `f2b_*.png` |
 | E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
 | E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
 | E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
