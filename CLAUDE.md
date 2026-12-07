@@ -80,9 +80,9 @@
 |---|---|---|---|
 | Kaggle ConnectX yarışması | https://www.kaggle.com/competitions/connect-x | `kaggle-environments` ortamı; hazır `random` ve `negamax` ajanları | Rakip ajanlar, kural doğrulama, (opsiyonel) Kaggle submission |
 | Connect-4 Game Dataset (UCI) | https://www.kaggle.com/datasets/tbrewer/connect-4 · kaynak: https://archive.ics.uci.edu/dataset/26/connect+4 | 67.557 pozisyon, 8 hamle sonrası, sınıf: win/loss/draw (ilk oyuncu "x" açısından) | Temiz, küçük eğitim seti; hızlı deneyler |
-| 1 Million Scored Connect 4 Positions | https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions | 1.000.000 skorlu pozisyon | Büyük ölçekli eğitim, öğrenme eğrisi |
+| 1 Million Scored Connect 4 Positions (artık "10M Connect 4 positions & evaluations") | https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions | `C4_dataset_evaluated.csv`: 10.000.000 skorlu pozisyon (**ana eğitim verisi**, §12.1); `connect4_dataset_scored.csv`: 1M, gürültülü | Büyük ölçekli eğitim, öğrenme eğrisi |
 
-> ⚠️ **AÇIK SORU — ilk iş:** 1M setinin sütunları ve **skorun anlamı henüz doğrulanmadı** (solver skoru mu? hangi oyuncunun açısından? kaç hamlede kazanç?). Bartu veriyi indirince ilk 5 satırı ve sütun açıklamasını buraya (§12) yaz. Model hedefi (sınıflandırma mı regresyon mu) buna göre kesinleşir.
+> ✅ **Çözüldü (7 Ara):** 1M setinin sütunları ve skorun anlamı → **§12.1**. Kısaca: Kaggle sırası (`pos_01` sol üst), `+1` ilk oyuncu, skor [−1, 1] ve **ilk oyuncunun açısından**. Dikkat: `tbrewer/connect-4` UCI değil; 1M seti artık 10M'lik ikinci bir dosya da içeriyor.
 > ⚠️ UCI formatı: 42 öznitelik `a1…g6` (sütun harfi + satır numarası, satır 1 muhtemelen **alt** satır), değerler `x / o / b`. **Yükleyiciyi yazarken birkaç pozisyonu elle çizip doğrula.**
 
 ---
@@ -345,12 +345,37 @@ class LearnedEval:
 
 | Tarih | Konu | Durum |
 |---|---|---|
-| 7 Ara | 1M setinin sütunları ve skor anlamı | ❓ Bartu indirip buraya yazacak (ilk 5 satır + açıklama) |
+| 7 Ara | 1M setinin sütunları ve skor anlamı | ✅ Çözüldü — aşağıdaki **§12.1**'e bak |
+| 7 Ara | `tbrewer/connect-4` UCI seti **değil** (oyun sonu tahtaları) → asıl UCI setini ayrıca indir mi? | ❓ Bartu karar verecek (§12.1) |
+| 7 Ara | "1M" yerine hangi dosya: `connect4_dataset_scored.csv` (1M, gürültülü) mı, `C4_dataset_evaluated.csv` (10M, temiz) mı? | ✅ **`C4_dataset_evaluated.csv` (10M)** ana eğitim verisi. Gerekçe: etiketler tutarlı (tek hamlede kazanılan pozisyonlarda işaret %100 doğru), tekrar yok, E3 öğrenme eğrisi 1k→10M'e uzayabilir. `scored` (1M) sadece opsiyonel "etiket kalitesi vs miktar" karşılaştırması için tutulur (zaman kalırsa). Raporda "neden 1M değil 10M" sorusuna bu gerekçe verilir. |
 | 7 Ara | Ataberk = motor, Deniz = fuzzy/turnuva ataması | ⚠️ Varsayılan; ekip onaylasın |
 | 7 Ara | Kaggle'a submission | Opsiyonel; sadece zaman kalırsa (LR veya heuristik ajanla, tek dosya) |
 | 7 Ara | Sunum tarihi 23 Aralık | ✅ Kesin |
 | 7 Ara | Fuzzy modülü | ✅ Kalıyor, kesilmeyecek |
 | 7 Ara | Ortam: VS Code + GitHub | ✅ Kesin |
+| 7 Ara | GitHub reposu: `bartuguzelce/connect4-ai` (private) | ✅ Açıldı; Ataberk ve Deniz collaborator olarak eklenecek |
+
+### 12.1 Veri formatı — doğrulanmış bulgular (2026-12-07, Bartu)
+
+İndirme: `kaggle datasets download tbrewer/connect-4 -p data/raw/uci --unzip` ve
+`kaggle datasets download judbut/1-million-scored-connect-4-positions -p data/raw/1m --unzip`.
+Kaggle'daki 1M seti güncellenmiş: başlığı artık "10M Connect 4 positions & evaluations" (23 Kasım 2026) ve **iki dosya** içeriyor.
+
+| Dosya | Satır | Sütunlar | Etiket (`winner`) |
+|---|---|---|---|
+| `data/raw/uci/c4_game_database.csv` (tbrewer) | 376.640 | `pos_01…pos_42`, `winner` | {−1, 0, +1}; tahtaların %96,5'i **zaten bitmiş** (4'lü var) → oyun sonu kayıtları, **UCI'nin 8-ply seti değil** |
+| `data/raw/1m/connect4_dataset_scored.csv` | 999.999 | `pos_01…pos_42`, `winner`, `last_player` | [−1, 1] arası **2 ondalıklı skor** (179 farklı değer); %26,4 tekrar eden tahta |
+| `data/raw/1m/C4_dataset_evaluated.csv` | 10.000.000 | + `is_terminal` | [−1, 1] arası **4 ondalıklı skor**; ilk 1M satırda tekrar yok, %10 terminal |
+
+Ortak format (üç dosyada da elle değil, kodla doğrulandı):
+- **Hücre sırası = Kaggle ile aynı:** `pos_01` sol üst, satır satır (`index = r*7 + c`, satır 0 = en üst). Kanıt: bu yorumda yerçekimi ihlali %0; "pos_01 = sol alt" yorumunda %96–99.
+- **Hücre değerleri:** `+1` = ilk oynayan, `−1` = ikinci, `0` = boş. `count(+1) − count(−1) ∈ {0, 1}` → +1 hep önce oynuyor. Bizim §6.1 temsiline dönüşüm: `+1 → 1`, `−1 → 2`.
+- **`last_player`** = son hamleyi yapan; tahtadan türetilebiliyor (sızıntı değil ama gereksiz). Sıradaki oyuncu = `−last_player`.
+- **Skorun perspektifi: mutlak, + = ilk oyuncu (+1) iyi.** Kanıt: 4'lü olan tahtalarda etiket işareti gerçek kazananla %100 aynı; sıradaki oyuncunun tek hamlede kazanabildiği (terminal olmayan) pozisyonlarda etiketin işareti sıradaki oyuncunun mutlak işaretini izliyor. → `features.py`'de `mark`'a göre çevirmek gerekiyor: `y_mark = winner` (mark=1) veya `−winner` (mark=2).
+- **Kalite farkı (önemli, RQ2):** Tek hamlede kazanılan pozisyonlarda `evaluated` etiketi ortalama ±0,97 ve işareti %100 doğru; `scored` etiketi ortalama yalnız +0,32 / −0,25 ve işareti %10–16 oranında **yanlış** → `scored` gürültülü/zayıf bir değerlendirici (hipotez: rollout tabanlı tahmin; doğrulanmadı).
+- **`evaluated` skor dağılımı (ilk 2M satırın terminal olmayan 1,8M'i):** U şeklinde — %54,6'sı |skor| > 0,9; **tam 0 hiç yok**; |skor| ≤ 0,1 yalnız %5,0; arası düzgün yayılmış. → Skor kesin bir çözücü (solver) değeri değil, sürekli bir tahmin; "beraberlik" sınıfı ancak bir eşikle tanımlanabilir.
+- **Model hedefi önerisi:** skoru 3 sınıfa ayır (win / draw / loss, ör. eşik ±τ) → §7.3 sınıflandırıcıları ve `P(win) − P(loss)` arayüzü aynen kalır; ek olarak regresyon (skoru doğrudan tahmin) opsiyonel karşılaştırma. τ ve dosya seçimi Bartu'nun kararı.
+- Bu sayılar geçici betiklerle bulundu; rapora girmeden önce `data.py` + `tests/` içinde yeniden üretilecek.
 
 ---
 
@@ -368,3 +393,4 @@ class LearnedEval:
 
 - 2026-12-07 — Bartu — Plan ve CLAUDE.md oluşturuldu. Sıradaki: repo kurulumu, arayüz onayı, veri indirme.
 - 2026-12-07 — Bartu — Repo iskeleti kuruldu (Ataberk'in §10 işi; ona haber verildi mi kontrol et): `git init`, `requirements.txt` (sürümler sabit, Py 3.11, + `kaggle` CLI), `.gitignore`, `pyproject.toml` (`pip install -e .`, pytest `pythonpath=src`), `config.py`, README, `tests/test_config.py` (3 test geçiyor). ConnectX ortamı random vs negamax ile doğrulandı. Henüz commit yok. Sıradaki: Kaggle token → veri indir → 1M formatını §12'ye yaz.
+- 2026-12-07 — Bartu — İskelet `main`'e commit'lendi ve private GitHub reposuna gönderildi; çalışma dalı `bartu/ml-models`. Üç veri dosyası indirildi, format ve skor perspektifi çözüldü (§12.1). Sıradaki: veri seçimi kararı (scored vs evaluated, asıl UCI) → `data.py`.
