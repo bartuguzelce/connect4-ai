@@ -70,6 +70,28 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 
 > Status: the experiment scripts are being written (target: all CSVs by 17 Dec 2026).
 
+### Trained models (needed for E5/E6)
+
+The final learned evaluation functions are not in git (`models/` is ignored). Download them
+from the GitHub release `models-v1` (repository collaborators only):
+
+```bash
+gh release download models-v1 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
+```
+
+| File | Model | Test ROC-AUC |
+|---|---|---|
+| `final_naive_bayes.joblib` | Gaussian Naive Bayes | 0.899 |
+| `final_logistic_regression.joblib` | Logistic Regression | 0.959 |
+| `final_hist_gradient_boosting.joblib` | HistGradientBoosting | 0.980 |
+| `final_mlp.joblib` | MLP (256-128-64) | 0.993 |
+
+Use them with `LearnedEval("models/final_mlp.joblib")` (`src/c4/eval/learned.py`). They were
+saved with scikit-learn 1.9.1: use the pinned `requirements.txt`, other versions may fail to load them.
+To rebuild them instead (~35 min, needs the data cache):
+`python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp`.
+Test ROC-AUC values come from `results/final_models.csv`.
+
 ## 4. Repository layout
 
 ```

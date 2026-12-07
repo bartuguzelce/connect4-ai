@@ -9,7 +9,12 @@ Output: models/final_<name>.joblib with
   {"model", "feature_names", "classes", "target", "n_train", "params", "test_roc_auc"}
   (the format LearnedEval reads, CLAUDE.md §6.6) and results/final_models.csv.
 
+Models for E5 (CLAUDE.md §12, 8 Dec): naive_bayes, logistic_regression, hist_gradient_boosting
+(the best tree model in E2; random forest is slower to evaluate and its file is ~300 MB) and mlp.
+Naive Bayes is not part of E3, so its hyperparameter comes directly from E2.
+
 Run:  python experiments/train_final_models.py --models mlp      (~30 min for the MLP)
+      python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting
 """
 
 from __future__ import annotations
@@ -28,15 +33,25 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
+from sklearn.naive_bayes import GaussianNB
 
 from c4 import config, data, features
-from exp3_learning_curve import TEST_SIZE, make_model
+from exp3_learning_curve import TEST_SIZE
+from exp3_learning_curve import make_model as make_e3_model
+
+MODELS = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
+
+
+def make_model(name: str, seed: int):
+    """E3's models (hyperparameters chosen in E2), plus Naive Bayes with E2's var_smoothing."""
+    if name == "naive_bayes":
+        return GaussianNB(var_smoothing=1e-3)
+    return make_e3_model(name, seed)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--models", nargs="+", default=["mlp"],
-                    choices=["logistic_regression", "hist_gradient_boosting", "mlp"])
+    ap.add_argument("--models", nargs="+", default=["mlp"], choices=MODELS)
     args = ap.parse_args()
 
     t0 = time.perf_counter()
