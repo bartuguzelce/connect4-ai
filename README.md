@@ -64,7 +64,7 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
 | E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
 | E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
-| E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 |
+| E4 | Leakage from mirror augmentation (~3 min) | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 |
 | E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 |
 | E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 |
 

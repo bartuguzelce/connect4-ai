@@ -129,6 +129,30 @@ def mirror_group_ids(boards: np.ndarray) -> np.ndarray:
     return ids.astype(np.int64)
 
 
+
+def mirror_augment(boards: np.ndarray, *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Data augmentation by left-right symmetry (used by E4).
+
+    A mirrored position has the same value for the side to move, so every non-symmetric board
+    gets a mirrored copy with the SAME label. Symmetric boards are not copied (the copy would be
+    an exact duplicate), and exact duplicates that appear anyway (e.g. both a position and its
+    mirror were already sampled) are dropped, keeping the first occurrence.
+
+    Returns (boards, *arrays, is_copy): the extra arrays (labels, ...) are copied along with
+    their boards; is_copy marks the added mirror images.
+    """
+    boards = np.asarray(boards)
+    mirrored = np.ascontiguousarray(boards[:, :, ::-1])
+    asym = ~(boards == mirrored).all(axis=(1, 2))
+    out_boards = np.concatenate([boards, mirrored[asym]])
+    out_arrays = [np.concatenate([np.asarray(a), np.asarray(a)[asym]]) for a in arrays]
+    is_copy = np.r_[np.zeros(len(boards), bool), np.ones(int(asym.sum()), bool)]
+
+    flat = np.ascontiguousarray(out_boards).reshape(len(out_boards), -1)
+    _, first = np.unique(flat.view(np.dtype((np.void, flat.shape[1]))).ravel(), return_index=True)
+    keep = np.sort(first)
+    return (out_boards[keep], *[a[keep] for a in out_arrays], is_copy[keep])
+
 # --- Loading ------------------------------------------------------------------
 def load_csv(path: Path | str, nrows: int | None = None) -> PositionSet:
     """Read one of the Kaggle CSVs into a PositionSet (slow for 10M rows: use the cache)."""
