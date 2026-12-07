@@ -1,0 +1,11 @@
+by,group,n,error_rate,model
+phase,ply 1-10,4587,0.10573359494222803,hist_gradient_boosting
+phase,11-20,26232,0.08745044220799024,hist_gradient_boosting
+phase,21-30,8309,0.07197015284631123,hist_gradient_boosting
+phase,31-42,873,0.08934707903780069,hist_gradient_boosting
+mover_has_immediate_win,False,23592,0.1461088504577823,hist_gradient_boosting
+mover_has_immediate_win,True,16409,0.0004875373270766043,hist_gradient_boosting
+label_margin,|score| 0-0.1,2064,0.4486434108527132,hist_gradient_boosting
+label_margin,0.1-0.5,7055,0.2443656980864635,hist_gradient_boosting
+label_margin,0.5-0.9,9007,0.06050849339402687,hist_gradient_boosting
+label_margin,0.9-1,21875,0.011885714285714286,hist_gradient_boosting

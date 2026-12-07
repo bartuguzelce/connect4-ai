@@ -247,8 +247,9 @@ class LearnedEval:
 | Gradient Boosting | `HistGradientBoostingClassifier` | W9; 1M'de hızlı eğitim |
 | MLP | `MLPClassifier` + `StandardScaler`, early stopping | W10 |
 - Hiperparametre: küçük grid, **sadece eğitim+doğrulama** üzerinde; test seti en sona kadar dokunulmaz (W7.10–7.11).
-- Her model için kaydet: doğruluk, macro-F1, ROC-AUC (OvR), eğitim süresi, **pozisyon başına tahmin süresi (µs)**.
-- Sınıf dengesizliğini raporla (win/loss/draw oranları; W7.18).
+- Her model için kaydet: doğruluk, macro-F1, ROC-AUC, eğitim süresi, **pozisyon başına tahmin süresi (µs)**.
+- **Hedef ikili (§12, 7 Ara kararı):** win = sıradaki oyuncunun skoru > 0. ROC-AUC ikili, OvR gerekmez.
+- Sınıf dengesizliğini raporla (win/loss oranları; W7.18).
 
 ---
 
@@ -346,14 +347,16 @@ class LearnedEval:
 | Tarih | Konu | Durum |
 |---|---|---|
 | 7 Ara | 1M setinin sütunları ve skor anlamı | ✅ Çözüldü — aşağıdaki **§12.1**'e bak |
+| 7 Ara | **Hedef değişken** | ✅ **2 sınıf (Seçenek B):** sıradaki oyuncunun açısından skor > 0 → `win` (1), değilse `loss` (0). Gerekçe: W5/W6/W7 slaytlarındaki ikili tanımlarla birebir (2×2 karışıklık matrisi, tek ROC eğrisi, sigmoid LR); τ gibi keyfi bir eşik yok. Taban oran: %72,4 win (9M bitmemiş pozisyon). Değişmeyen: `LearnedEval` yine `P(win) − P(loss)` = `2·P(win) − 1` döndürür, `classes = [0, 1]`. 3 sınıf + τ (A) ve regresyon (C) yalnızca zaman kalırsa ek analiz. |
+| 7 Ara | E2 varsayılanları | ✅ Örnek 200k (sonra büyütülebilir), ayna gruplu %20 test (`GroupShuffleSplit`, SEED=42), `GroupKFold(5, shuffle)`, model seçimi CV ROC-AUC ile, NB = `GaussianNB` (50 özellik). Tahmin süresi hem toplu hem **tek pozisyon** ölçülür. |
 | 7 Ara | `tbrewer/connect-4` UCI seti **değil** (oyun sonu tahtaları) → asıl UCI setini ayrıca indir mi? | ❓ Bartu karar verecek (§12.1) |
 | 7 Ara | "1M" yerine hangi dosya: `connect4_dataset_scored.csv` (1M, gürültülü) mı, `C4_dataset_evaluated.csv` (10M, temiz) mı? | ✅ **`C4_dataset_evaluated.csv` (10M)** ana eğitim verisi. Gerekçe: etiketler tutarlı (tek hamlede kazanılan pozisyonlarda işaret %100 doğru), tekrar yok, E3 öğrenme eğrisi 1k→10M'e uzayabilir. `scored` (1M) sadece opsiyonel "etiket kalitesi vs miktar" karşılaştırması için tutulur (zaman kalırsa). Raporda "neden 1M değil 10M" sorusuna bu gerekçe verilir. |
-| 7 Ara | Ataberk = motor, Deniz = fuzzy/turnuva ataması | ⚠️ Varsayılan; ekip onaylasın |
+| 7 Ara | Ataberk = motor, Deniz = fuzzy/turnuva ataması | ✅ İkisi de onayladı (7 Ara); değişiklik olursa Bartu bildirecek |
 | 7 Ara | Kaggle'a submission | Opsiyonel; sadece zaman kalırsa (LR veya heuristik ajanla, tek dosya) |
 | 7 Ara | Sunum tarihi 23 Aralık | ✅ Kesin |
 | 7 Ara | Fuzzy modülü | ✅ Kalıyor, kesilmeyecek |
 | 7 Ara | Ortam: VS Code + GitHub | ✅ Kesin |
-| 7 Ara | GitHub reposu: `bartuguzelce/connect4-ai` (private) | ✅ Açıldı; Ataberk ve Deniz collaborator olarak eklenecek |
+| 7 Ara | GitHub reposu: `bartuguzelce/connect4-ai` (private) | ✅ Açıldı; Ataberk ve Deniz collaborator; PR #1 (veri bulguları, `data.py`, `features.py`) `main`'e merge edildi; ekip rehberi gönderildi |
 
 ### 12.1 Veri formatı — doğrulanmış bulgular (2026-12-07, Bartu)
 

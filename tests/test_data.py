@@ -64,6 +64,12 @@ def test_score_to_class_thresholds():
         data.score_to_class(score, tau=1.5)
 
 
+def test_binary_target_is_win_only_for_positive_scores():
+    got = data.binary_target(np.array([-1.0, -0.01, 0.0, 0.01, 1.0]))
+    np.testing.assert_array_equal(got, [0, 0, 0, 1, 1])
+    assert got.dtype == np.int8
+
+
 def test_mirror_pair_shares_a_group_and_other_boards_do_not():
     mirrored = HAND_BOARD[:, ::-1]
     other = HAND_BOARD.copy()

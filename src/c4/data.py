@@ -36,9 +36,19 @@ EVALUATED_CACHE: Path = config.PROCESSED_DIR / "evaluated"
 POS_COLS: list[str] = [f"pos_{i:02d}" for i in range(1, config.ROWS * config.COLS + 1)]
 
 # --- Target classes -----------------------------------------------------------
-# Order used by every classifier; LearnedEval reads P(win) - P(loss) from it.
+# Decision (CLAUDE.md §12, 7 Dec): BINARY target. win = score > 0 for the side to move.
+# LearnedEval returns P(win) - P(loss) = 2 * P(win) - 1.
+BIN_LOSS, BIN_WIN = 0, 1
+BINARY_CLASSES: tuple[int, ...] = (BIN_LOSS, BIN_WIN)
+
+# Optional 3-class variant (option A, only for extra analysis).
 LOSS, DRAW, WIN = -1, 0, 1
 CLASSES: tuple[int, ...] = (LOSS, DRAW, WIN)
+
+
+def binary_target(score_for_mover: np.ndarray) -> np.ndarray:
+    """Main target: 1 (win) if the score from the side to move's view is > 0, else 0 (loss)."""
+    return (np.asarray(score_for_mover) > 0).astype(np.int8)
 
 
 @dataclass
