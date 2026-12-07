@@ -1,0 +1,74 @@
+# Connect X (Goal 4): A Game-Playing Agent with Evaluation Functions Built from Search, Fuzzy Logic and Machine Learning
+
+Term project — Artificial Intelligence, Fenerbahçe University, 2026–2027 Fall.
+Team: Bartu Güzelce · Ataberk Alkan · Deniz Mercan.
+
+A fixed alpha-beta search engine plays Connect Four (6×7, four in a row) while the
+**evaluation function** is swapped between three families: a hand-crafted heuristic,
+fuzzy logic (Mamdani / Sugeno), and models learned from Kaggle data
+(Naive Bayes, Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, MLP).
+
+## 1. Setup
+
+Requires **Python 3.11**.
+
+```bash
+python3.11 -m venv .venv          # or: uv venv --python 3.11
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .                  # makes `import c4` work from experiments/
+pytest                            # should pass
+```
+
+## 2. Data
+
+Datasets are **not** committed. They go into `data/raw/` (git-ignored).
+
+| Dataset | Source | Local folder |
+|---|---|---|
+| Connect-4 (UCI, 67,557 positions) | [Kaggle](https://www.kaggle.com/datasets/tbrewer/connect-4) / [UCI](https://archive.ics.uci.edu/dataset/26/connect+4) | `data/raw/uci/` |
+| 1 Million Scored Connect 4 Positions | [Kaggle](https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions) | `data/raw/1m/` |
+
+Kaggle downloads need an API token: Kaggle → *Settings* → *API* → *Generate New Token*.
+Kaggle shows a token string (starts with `KGAT_`). Store it **once, in your own terminal**:
+
+```bash
+mkdir -p ~/.kaggle && echo <YOUR_TOKEN> > ~/.kaggle/access_token && chmod 600 ~/.kaggle/access_token
+```
+
+(Older accounts get a `kaggle.json` file instead: save it as `~/.kaggle/kaggle.json` and
+`chmod 600` it.) Never commit a token. Check that it works: `kaggle datasets list -s connect`.
+
+```bash
+kaggle datasets download tbrewer/connect-4 -p data/raw/uci --unzip
+kaggle datasets download judbut/1-million-scored-connect-4-positions -p data/raw/1m --unzip
+```
+
+## 3. Reproduce all experiments
+
+Every experiment is a single command that writes a CSV to `results/` and a 300-dpi
+figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
+
+| # | Question | Command | Output |
+|---|---|---|---|
+| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
+| E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
+| E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
+| E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 |
+| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 |
+| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 |
+
+> Status: the experiment scripts are being written (target: all CSVs by 17 Dec 2026).
+
+## 4. Repository layout
+
+```
+src/c4/          config, board, search, agents, features, data, tournament, plotting
+src/c4/eval/     heuristic.py, fuzzy.py, learned.py  — all share eval_fn(board, mark) -> float in [-1, 1]
+experiments/     one script per experiment (E1–E6)
+results/         CSVs + figures (committed)
+data/, models/   git-ignored
+tests/           pytest
+```
+
+See `CLAUDE.md` for the full plan, interface contract and schedule.

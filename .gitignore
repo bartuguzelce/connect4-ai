@@ -1,0 +1,27 @@
+# Environments
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Data (never committed — re-download with the commands in README.md)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Trained models (large; share via GitHub release if needed)
+models/*.joblib
+
+# Secrets — never commit your Kaggle API token
+kaggle.json
+.env
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

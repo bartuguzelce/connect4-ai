@@ -1,0 +1,14 @@
+# Python 3.11 — create the env with:  python3.11 -m venv .venv  (or: uv venv --python 3.11)
+# Versions pinned on 2026-12-07 (tested: kaggle-environments ConnectX runs).
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+matplotlib==3.11.2
+joblib==1.6.0
+kaggle-environments==1.33.3
+pytest==9.2.0
+tqdm==4.70.1
+
+# Data download (Kaggle CLI) — only needed to fetch the datasets into data/raw/
+kaggle==2.2.5
+six==1.17.0  # kaggle 2.2.5 imports six but does not declare it as a dependency
