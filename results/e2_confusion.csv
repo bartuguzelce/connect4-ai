@@ -1,3 +1,3 @@
 ,pred_loss,pred_win,model
-true_loss,9284,1811,hist_gradient_boosting
-true_win,1644,27262,hist_gradient_boosting
+true_loss,48226,7164,mlp
+true_win,6529,138076,mlp

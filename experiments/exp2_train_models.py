@@ -15,7 +15,7 @@ Outputs:
   results/e2_errors.csv        test error rate of the best model by game phase and position type
   models/e2_<model>.joblib     {"model", "feature_names", "classes", ...} for LearnedEval / E5
 
-Run:  python experiments/exp2_train_models.py            (default n = 200000)
+Run:  python experiments/exp2_train_models.py            (default n = 1000000)
       python experiments/exp2_train_models.py --quick    (small smoke test)
 """
 
@@ -49,33 +49,41 @@ SCORING = {"roc_auc": "roc_auc", "accuracy": "accuracy", "f1_macro": "f1_macro"}
 
 
 def model_grid(seed: int, quick: bool) -> dict[str, tuple[object, dict]]:
-    """name -> (estimator, small hyperparameter grid). Grids are kept small on purpose."""
+    """name -> (estimator, small hyperparameter grid). Grids are kept small on purpose.
+
+    Grid ranges were widened after the first 200k run, where four models picked a value at
+    the edge of their grid (a sign that the best value may lie outside it).
+    """
     s = seed
     grids = {
         "dummy": (DummyClassifier(strategy="most_frequent"), {}),
-        "naive_bayes": (GaussianNB(), {"var_smoothing": [1e-9, 1e-6, 1e-3]}),
+        "naive_bayes": (GaussianNB(), {"var_smoothing": [1e-6, 1e-3, 1e-2, 1e-1]}),
         "logistic_regression": (
-            make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),
-            {"logisticregression__C": [0.01, 0.1, 1.0, 10.0]},
+            make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000)),
+            {"logisticregression__C": [0.1, 1.0, 10.0, 100.0, 1000.0]},
         ),
         "decision_tree": (
             DecisionTreeClassifier(random_state=s),
-            {"max_depth": [6, 10, 14, 18], "min_samples_leaf": [20]},
+            {"max_depth": [8, 10, 12, 14, 18], "min_samples_leaf": [20]},
         ),
         "random_forest": (
-            RandomForestClassifier(n_estimators=100, n_jobs=1, random_state=s),
-            {"max_depth": [12, 20], "min_samples_leaf": [5]},
+            # max_samples keeps time and memory manageable on 800k training rows
+            RandomForestClassifier(n_estimators=100, max_samples=0.5, n_jobs=1, random_state=s),
+            {"max_depth": [16, 24, 32], "min_samples_leaf": [5]},
         ),
         "hist_gradient_boosting": (
-            HistGradientBoostingClassifier(random_state=s),
-            {"max_iter": [200, 500], "learning_rate": [0.1]},
+            HistGradientBoostingClassifier(random_state=s),  # early stopping is on for n > 10k
+            {"max_iter": [500, 1000, 2000], "learning_rate": [0.1], "max_leaf_nodes": [31, 63]},
         ),
         "mlp": (
             make_pipeline(
                 StandardScaler(),
                 MLPClassifier(early_stopping=True, max_iter=200, random_state=s),
             ),
-            {"mlpclassifier__hidden_layer_sizes": [(64,), (128, 64)], "mlpclassifier__alpha": [1e-4]},
+            {
+                "mlpclassifier__hidden_layer_sizes": [(128, 64), (256, 128), (256, 128, 64)],
+                "mlpclassifier__alpha": [1e-4],
+            },
         ),
     }
     if quick:  # one setting per model, fewer trees/iterations
@@ -83,6 +91,16 @@ def model_grid(seed: int, quick: bool) -> dict[str, tuple[object, dict]]:
         grids["mlp"][0].set_params(mlpclassifier__max_iter=20)
         grids = {k: (est, {p: v[:1] for p, v in g.items()}) for k, (est, g) in grids.items()}
     return grids
+
+
+def grid_edges(grid: dict, best: dict) -> str:
+    """Parameters whose chosen value is the smallest or largest tried (empty string if none)."""
+    edges = []
+    for p, values in grid.items():
+        numeric = [v for v in values if isinstance(v, (int, float))]
+        if len(numeric) > 1 and best[p] in (min(numeric), max(numeric)):
+            edges.append(p)
+    return ";".join(edges)
 
 
 def predict_time_us(model, X: np.ndarray, n_single: int = 300) -> tuple[float, float]:
@@ -110,7 +128,7 @@ def predict_time_us(model, X: np.ndarray, n_single: int = 300) -> tuple[float, f
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--n", type=int, default=200_000, help="positions sampled from the 10M set")
+    ap.add_argument("--n", type=int, default=1_000_000, help="positions sampled from the 10M set")
     ap.add_argument("--test-size", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=config.SEED)
     ap.add_argument("--quick", action="store_true", help="tiny smoke test (n=20000, 1 setting per model)")
@@ -153,7 +171,9 @@ def main() -> None:
         if args.models and name not in args.models:
             continue
         t0 = time.perf_counter()
-        search = GridSearchCV(est, grid or {}, scoring=SCORING, refit="roc_auc", cv=cv, n_jobs=-1)
+        # random forests are large in memory: fewer parallel fits for them
+        jobs = 3 if name == "random_forest" else -1
+        search = GridSearchCV(est, grid or {}, scoring=SCORING, refit="roc_auc", cv=cv, n_jobs=jobs)
         search.fit(X_tr, y_tr, groups=g_tr)
         model = search.best_estimator_
         res, i = search.cv_results_, search.best_index_
@@ -177,6 +197,7 @@ def main() -> None:
             "predict_us_batch": batch_us,
             "predict_us_single": single_us,
             "best_params": str(search.best_params_),
+            "best_at_grid_edge": grid_edges(grid, search.best_params_),
             "search_s": time.perf_counter() - t0,
         }
         rows.append(row)
