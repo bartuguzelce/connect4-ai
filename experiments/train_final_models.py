@@ -13,6 +13,12 @@ Models for E5 (CLAUDE.md §12, 8 Dec): naive_bayes, logistic_regression, hist_gr
 (the best tree model in E2; random forest is slower to evaluate and its file is ~300 MB) and mlp.
 Naive Bayes is not part of E3, so its hyperparameter comes directly from E2.
 
+MLP size (CLAUDE.md §12, 8 Dec, models-v2): 512-256-128 instead of E2's 256-128-64. The validation
+curve of exp2c_curves_and_cost.py (1M positions from this training pool, mirror-grouped
+validation) showed E2's choice sat at the edge of its grid: 256-128-64 -> 0.9818, 512-256-128 ->
+0.9830 validation ROC-AUC, no further gain at 512-256-128-64. Cost: ~3.5x more multiply-adds
+per position. The models-v1 MLP (256-128-64) stays available in release models-v1.
+
 Run:  python experiments/train_final_models.py --models mlp      (~30 min for the MLP)
       python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting
 """
@@ -42,10 +48,16 @@ from exp3_learning_curve import make_model as make_e3_model
 MODELS = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
 
 
+FINAL_MLP_SIZES = (512, 256, 128)
+
+
 def make_model(name: str, seed: int):
-    """E3's models (hyperparameters chosen in E2), plus Naive Bayes with E2's var_smoothing."""
+    """E3's models (hyperparameters chosen in E2), plus Naive Bayes with E2's var_smoothing.
+    The MLP uses the larger architecture chosen by the validation curve (see module docstring)."""
     if name == "naive_bayes":
         return GaussianNB(var_smoothing=1e-3)
+    if name == "mlp":
+        return make_e3_model("mlp", seed).set_params(mlpclassifier__hidden_layer_sizes=FINAL_MLP_SIZES)
     return make_e3_model(name, seed)
 
 

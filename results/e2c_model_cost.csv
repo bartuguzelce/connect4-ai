@@ -1,0 +1,6 @@
+model,file_kb,learned_eval_call_us,architecture,parameters,fp32_mb,macs_per_position,note
+naive_bayes,2.33,101.79099626839161,2 classes x 50 Gaussians,202,0.000808,,
+logistic_regression,3.602,136.33299386128783,50-1 (linear),51,0.000204,50.0,
+hist_gradient_boosting,2115.416,642.8124979720451,292 trees,18396,,,parameters = total leaves; a prediction walks one root-to-leaf path per tree
+mlp,2297.921,151.6250049462542,50-512-256-128-1,190465,0.76186,189568.0,
+mlp_v1,664.097,149.9994978075847,50-256-128-64-1,54273,0.217092,53824.0,

@@ -64,6 +64,7 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | E0 | Data audit: format, label quality, mirror pairs (~30 s) | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` |
 | E2 figures | Model table, confusion matrix, error analysis (from E2's CSVs) | `python experiments/exp2_figures.py` | F2, F-CM, `f2_errors.png` |
 | E2b | Final-model diagnostics: full metric set, calibration, feature importance (~1 min) | `python experiments/exp2b_model_diagnostics.py` | `e2b_metrics.csv`, `e2b_calibration.csv`, `e2b_importance.csv`, `f2b_*.png` |
+| E2c | Validation curves (tree depth, MLP size), MLP training curve, model cost (~8 min; `--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_validation_curve.csv`, `e2c_mlp_training.csv`, `e2c_model_cost.csv`, `f2c_*.png` |
 | E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
 | E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
 | E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
@@ -76,10 +77,11 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 ### Trained models (needed for E5/E6)
 
 The final learned evaluation functions are not in git (`models/` is ignored). Download them
-from the GitHub release `models-v1` (repository collaborators only):
+from the GitHub release `models-v2` (repository collaborators only; `models-v1` keeps the earlier,
+smaller MLP 256-128-64 for comparison):
 
 ```bash
-gh release download models-v1 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
+gh release download models-v2 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
 ```
 
 | File | Model | Test ROC-AUC |
@@ -87,7 +89,7 @@ gh release download models-v1 --repo bartuguzelce/connect4-ai --dir models --pat
 | `final_naive_bayes.joblib` | Gaussian Naive Bayes | 0.899 |
 | `final_logistic_regression.joblib` | Logistic Regression | 0.959 |
 | `final_hist_gradient_boosting.joblib` | HistGradientBoosting | 0.980 |
-| `final_mlp.joblib` | MLP (256-128-64) | 0.993 |
+| `final_mlp.joblib` | MLP (512-256-128) | 0.994 |
 
 Use them with `LearnedEval("models/final_mlp.joblib")` (`src/c4/eval/learned.py`). They were
 saved with scikit-learn 1.9.1: use the pinned `requirements.txt`, other versions may fail to load them.
