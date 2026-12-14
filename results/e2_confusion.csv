@@ -1,3 +1,3 @@
 ,pred_loss,pred_win,model
-true_loss,48226,7164,mlp
-true_win,6529,138076,mlp
+true_loss,48646,6494,mlp
+true_win,6933,137905,mlp

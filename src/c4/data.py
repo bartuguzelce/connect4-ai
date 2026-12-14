@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import GroupShuffleSplit
 
 from c4 import config
 
@@ -152,6 +153,24 @@ def mirror_augment(boards: np.ndarray, *arrays: np.ndarray) -> tuple[np.ndarray,
     _, first = np.unique(flat.view(np.dtype((np.void, flat.shape[1]))).ravel(), return_index=True)
     keep = np.sort(first)
     return (out_boards[keep], *[a[keep] for a in out_arrays], is_copy[keep])
+
+
+# --- The project's single untouched test set ----------------------------------
+FINAL_TEST_GROUPS = 200_000  # mirror GROUPS (= 214,876 positions of the 9M non-terminal ones)
+
+
+def final_split(groups: np.ndarray, test_groups: int = FINAL_TEST_GROUPS,
+                seed: int = config.SEED) -> tuple[np.ndarray, np.ndarray]:
+    """(pool, test) indices into ALL non-terminal positions of load_evaluated(), split by mirror group.
+
+    This is the one test set the final models and E3 are scored on. It is fixed BEFORE any model
+    selection: every experiment that tunes or compares hyperparameters (E2, the validation
+    curves of E2c) samples only from `pool`, so neither a test position nor its mirror image can
+    influence a hyperparameter choice (W7: the test set is used once, at the end).
+    `groups` must be data.mirror_group_ids(load_evaluated().boards).
+    """
+    split = GroupShuffleSplit(n_splits=1, test_size=test_groups, random_state=seed)
+    return next(split.split(np.zeros(len(groups)), groups=groups))
 
 # --- Loading ------------------------------------------------------------------
 def load_csv(path: Path | str, nrows: int | None = None) -> PositionSet:

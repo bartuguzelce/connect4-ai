@@ -1,7 +1,10 @@
 """E2 (RQ2): which model evaluates Connect Four positions best, and at what cost?
 
 Protocol (CLAUDE.md §8, decisions in §12):
-  1. Sample n non-terminal positions from the 10M evaluated set (seeded).
+  0. The project's final test set (data.final_split: 200k mirror groups) is removed FIRST, so no
+     final-test position or mirror image can take part in hyperparameter selection (team review
+     of PR #2, 14 Dec).
+  1. Sample n non-terminal positions from the remaining pool (seeded).
   2. Features: c4.features (50 values, side-to-move view). Target: binary, win = score > 0.
   3. Hold out 20 % as a test set, split by MIRROR GROUP (a position and its mirror stay together).
   4. On the other 80 %: small grid per model, GroupKFold(5) by mirror group, select by ROC-AUC.
@@ -37,13 +40,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, GroupKFold, GroupShuffleSplit
 from sklearn.naive_bayes import GaussianNB
-from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
 from c4 import config, data, features
+from c4.mlp import GroupedEarlyStoppingMLP
 
 SCORING = {"roc_auc": "roc_auc", "accuracy": "accuracy", "f1_macro": "f1_macro"}
 
@@ -76,19 +79,20 @@ def model_grid(seed: int, quick: bool) -> dict[str, tuple[object, dict]]:
             {"max_iter": [500, 1000, 2000], "learning_rate": [0.1], "max_leaf_nodes": [31, 63]},
         ),
         "mlp": (
-            make_pipeline(
-                StandardScaler(),
-                MLPClassifier(early_stopping=True, max_iter=200, random_state=s),
-            ),
+            # scaler + MLP, early stopping on a MIRROR-GROUPED validation split (c4.mlp)
+            GroupedEarlyStoppingMLP(max_iter=200, random_state=s),
             {
-                "mlpclassifier__hidden_layer_sizes": [(128, 64), (256, 128), (256, 128, 64)],
-                "mlpclassifier__alpha": [1e-4],
+                # 512-wide settings added on 14 Dec: the E2c validation curve showed the old
+                # largest setting (256, 128, 64) sat at the edge of the grid
+                "hidden_layer_sizes": [(128, 64), (256, 128), (256, 128, 64), (512, 256, 128),
+                                       (512, 256, 128, 64)],
+                "alpha": [1e-4],
             },
         ),
     }
     if quick:  # one setting per model, fewer trees/iterations
         grids["random_forest"][0].set_params(n_estimators=20)
-        grids["mlp"][0].set_params(mlpclassifier__max_iter=20)
+        grids["mlp"][0].set_params(max_iter=20)
         grids = {k: (est, {p: v[:1] for p, v in g.items()}) for k, (est, g) in grids.items()}
     return grids
 
@@ -139,11 +143,17 @@ def main() -> None:
 
     # 1-2. data, features, target, mirror groups
     t0 = time.perf_counter()
-    ps = data.load_evaluated(n=n, seed=args.seed)
+    full = data.load_evaluated()
+    groups_full = data.mirror_group_ids(full.boards)
+    pool, _ = data.final_split(groups_full)  # the final test set never enters E2
+    rng = np.random.default_rng(args.seed)
+    idx = np.sort(rng.choice(pool, size=min(n, len(pool)), replace=False))
+    ps = data.PositionSet(full.boards[idx], full.score[idx], full.is_terminal[idx])
+    groups = groups_full[idx]
+    del full, groups_full
     marks = data.side_to_move(ps.boards)
     X = features.features_in_chunks(ps.boards, marks)
     y = data.binary_target(data.score_for_mark(ps.score, marks))
-    groups = data.mirror_group_ids(ps.boards)
     plies = (ps.boards != 0).reshape(len(ps), -1).sum(axis=1)
     print(f"data: {len(y):,} positions, {X.shape[1]} features, win rate {y.mean():.3f} "
           f"({time.perf_counter() - t0:.1f} s)")
@@ -218,10 +228,17 @@ def main() -> None:
               f"single {single_us:7.1f} us  ({row['search_s']:.0f} s)", flush=True)
 
     table = pd.DataFrame(rows)
-    table.to_csv(config.RESULTS_DIR / f"e2_models{tag}.csv", index=False)
+    out = config.RESULTS_DIR / f"e2_models{tag}.csv"
+    if args.models and out.exists():  # re-run of some models: keep the other rows
+        old = pd.read_csv(out)
+        table = pd.concat([old[~old["model"].isin(table["model"])], table], ignore_index=True)
+    table.to_csv(out, index=False)
 
     # best model chosen by CV ROC-AUC (never by test score)
     best = table.sort_values("cv_roc_auc_mean", ascending=False).iloc[0]["model"]
+    if best not in fitted:
+        print(f"best model by CV ROC-AUC: {best} (not re-run; confusion matrix and errors kept)")
+        return
     _, yhat = fitted[best]
     cm = confusion_matrix(y_te, yhat, labels=list(data.BINARY_CLASSES))
     pd.DataFrame(cm, index=["true_loss", "true_win"], columns=["pred_loss", "pred_win"]).assign(

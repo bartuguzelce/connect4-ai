@@ -3,13 +3,14 @@
 Protocol (CLAUDE.md §8):
   1. All 9M non-terminal positions; features and binary target as in E2.
   2. One fixed test set of 200k MIRROR GROUPS (= 214,876 positions, because some groups are
-     mirror pairs), used for every size. GroupShuffleSplit counts groups, not rows.
+     mirror pairs), used for every size: data.final_split, the project's single test set.
   3. Nested training sizes 1k, 10k, 100k, 1M and the whole remaining pool (~8.8M),
      drawn from the positions not in the test set. Sizes <= 100k are repeated with 3 seeds
      because small samples vary a lot.
   4. Three models with the hyperparameters E2 selected on 1M (kept fixed on purpose, so the
      curve shows the effect of data alone): logistic regression (simple, high bias),
-     histogram gradient boosting (trees), MLP (most flexible).
+     histogram gradient boosting (trees), MLP (most flexible; early stopping on a
+     mirror-grouped validation split, c4.mlp).
   5. For each run: ROC-AUC and accuracy on the training data (max. 200k rows) and on the
      test set. The gap between them is the bias-variance picture of W7.
 
@@ -19,6 +20,7 @@ Outputs:
 
 Run:  python experiments/exp3_learning_curve.py           (~20-30 min)
       python experiments/exp3_learning_curve.py --quick   (small smoke test)
+      python experiments/exp3_learning_curve.py --models mlp   (re-run one model; other rows kept)
 """
 
 from __future__ import annotations
@@ -40,13 +42,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
-from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from c4 import config, data, features
+from c4.mlp import GroupedEarlyStoppingMLP
 
-TEST_SIZE = 200_000  # number of mirror GROUPS in the test set (214,876 positions)
+TEST_SIZE = data.FINAL_TEST_GROUPS  # mirror GROUPS in the test set (214,876 positions)
+MLP_SIZES = (512, 256, 128, 64)  # E2's choice on 1M (14 Dec re-run on the pool, CLAUDE.md §12)
 TRAIN_EVAL_CAP = 200_000  # training scores are computed on at most this many rows
 SMALL_SIZE_SEEDS = 3
 
@@ -54,17 +57,14 @@ SMALL_SIZE_SEEDS = 3
 def make_model(name: str, seed: int):
     """Hyperparameters = E2's choice on 1M positions (results/e2_models.csv)."""
     if name == "logistic_regression":
-        return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=3000))
+        return make_pipeline(StandardScaler(), LogisticRegression(C=10.0, max_iter=3000))
     if name == "hist_gradient_boosting":
         return HistGradientBoostingClassifier(
             max_iter=500, learning_rate=0.1, max_leaf_nodes=63, random_state=seed
         )
     if name == "mlp":
-        return make_pipeline(
-            StandardScaler(),
-            MLPClassifier(hidden_layer_sizes=(256, 128, 64), alpha=1e-4, early_stopping=True,
-                          max_iter=200, random_state=seed),
-        )
+        return GroupedEarlyStoppingMLP(hidden_layer_sizes=MLP_SIZES, alpha=1e-4, max_iter=200,
+                                       random_state=seed)
     raise ValueError(name)
 
 
@@ -112,9 +112,11 @@ def main() -> None:
     del ps
     print(f"data: {len(y):,} positions ({time.perf_counter() - t0:.0f} s)", flush=True)
 
-    test_n = 10_000 if args.quick else TEST_SIZE
-    split = GroupShuffleSplit(n_splits=1, test_size=test_n, random_state=config.SEED)
-    pool, test = next(split.split(X, y, groups))
+    if args.quick:
+        split = GroupShuffleSplit(n_splits=1, test_size=10_000, random_state=config.SEED)
+        pool, test = next(split.split(X, y, groups))
+    else:
+        pool, test = data.final_split(groups)
     X_te, y_te = X[test], y[test]
 
     sizes = [1_000, 10_000, 100_000, 1_000_000, len(pool)]
@@ -144,9 +146,13 @@ def main() -> None:
                              "fit_s": fit_s, "n_test": len(y_te)})
                 print(f"n={size:>9,} seed={rep} {name:24s} train_auc {tr_auc:.4f}  "
                       f"test_auc {te_auc:.4f}  ({fit_s:.0f} s)", flush=True)
-            # save after every size so a long run is never lost
+            # save after every size so a long run is never lost; rows of models not re-run are kept
+            out = config.RESULTS_DIR / f"e3_learning_curve{tag}.csv"
             table = pd.DataFrame(rows)
-            table.to_csv(config.RESULTS_DIR / f"e3_learning_curve{tag}.csv", index=False)
+            if out.exists():
+                old = pd.read_csv(out)
+                table = pd.concat([old[~old["model"].isin(args.models)], table], ignore_index=True)
+            table.to_csv(out, index=False)
 
     draw(table, config.FIGURES_DIR / f"f3_learning_curve{tag}.png")
     print(f"done in {(time.perf_counter() - t0) / 60:.1f} min")

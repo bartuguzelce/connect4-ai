@@ -13,11 +13,10 @@ Models for E5 (CLAUDE.md §12, 8 Dec): naive_bayes, logistic_regression, hist_gr
 (the best tree model in E2; random forest is slower to evaluate and its file is ~300 MB) and mlp.
 Naive Bayes is not part of E3, so its hyperparameter comes directly from E2.
 
-MLP size (CLAUDE.md §12, 8 Dec, models-v2): 512-256-128 instead of E2's 256-128-64. The validation
-curve of exp2c_curves_and_cost.py (1M positions from this training pool, mirror-grouped
-validation) showed E2's choice sat at the edge of its grid: 256-128-64 -> 0.9818, 512-256-128 ->
-0.9830 validation ROC-AUC, no further gain at 512-256-128-64. Cost: ~3.5x more multiply-adds
-per position. The models-v1 MLP (256-128-64) stays available in release models-v1.
+MLP (CLAUDE.md §12): since the 14 Dec re-run, E2 tunes on the pool only and its grid includes
+the 512-wide networks, so the final MLP simply uses E2's choice (via exp3's make_model), with
+early stopping on a mirror-grouped validation split (c4.mlp). Earlier MLPs: models-v1
+(256-128-64) and models-v2 (512-256-128, chosen by a validation curve on 8 Dec).
 
 Run:  python experiments/train_final_models.py --models mlp      (~30 min for the MLP)
       python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting
@@ -38,26 +37,19 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, roc_auc_score
-from sklearn.model_selection import GroupShuffleSplit
 from sklearn.naive_bayes import GaussianNB
 
 from c4 import config, data, features
-from exp3_learning_curve import TEST_SIZE
 from exp3_learning_curve import make_model as make_e3_model
 
 MODELS = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
 
 
-FINAL_MLP_SIZES = (512, 256, 128)
-
-
 def make_model(name: str, seed: int):
     """E3's models (hyperparameters chosen in E2), plus Naive Bayes with E2's var_smoothing.
-    The MLP uses the larger architecture chosen by the validation curve (see module docstring)."""
+    """
     if name == "naive_bayes":
         return GaussianNB(var_smoothing=1e-3)
-    if name == "mlp":
-        return make_e3_model("mlp", seed).set_params(mlpclassifier__hidden_layer_sizes=FINAL_MLP_SIZES)
     return make_e3_model(name, seed)
 
 
@@ -73,8 +65,7 @@ def main() -> None:
     y = data.binary_target(data.score_for_mark(ps.score, marks))
     groups = data.mirror_group_ids(ps.boards)
     del ps
-    split = GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=config.SEED)
-    pool, test = next(split.split(X, y, groups))
+    pool, test = data.final_split(groups)
     print(f"data: {len(pool):,} train / {len(test):,} test ({time.perf_counter() - t0:.0f} s)", flush=True)
 
     rows = []
@@ -93,8 +84,8 @@ def main() -> None:
                 "classes": list(data.BINARY_CLASSES),
                 "target": "binary: score from side to move > 0",
                 "n_train": len(pool),
-                "params": model.get_params(deep=False) if not hasattr(model, "steps") else
-                          model.steps[-1][1].get_params(),
+                "params": model.steps[-1][1].get_params() if hasattr(model, "steps") else
+                          model.get_params(deep=False),
                 "test_roc_auc": auc,
             },
             path,

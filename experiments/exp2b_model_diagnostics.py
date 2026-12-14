@@ -47,10 +47,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, confusion_matrix, f1_score, log_loss, roc_auc_score
-from sklearn.model_selection import GroupShuffleSplit
 
 from c4 import config, data, features
-from exp3_learning_curve import TEST_SIZE
 
 MODELS = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
 NICE = {"naive_bayes": "Naive Bayes", "logistic_regression": "Logistic Regression",
@@ -197,8 +195,7 @@ def main() -> None:
     y = data.binary_target(data.score_for_mark(ps.score, marks))
     groups = data.mirror_group_ids(ps.boards)
     del ps
-    split = GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=config.SEED)
-    _, test = next(split.split(X, y, groups))
+    _, test = data.final_split(groups)
     X_te, y_te = X[test], y[test]
     del X
     print(f"test set: {len(test):,} positions ({time.perf_counter() - t0:.0f} s)", flush=True)

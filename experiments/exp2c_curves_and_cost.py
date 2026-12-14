@@ -43,13 +43,10 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
-from sklearn.neural_network import MLPClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from c4 import config, data, features
-from exp3_learning_curve import TEST_SIZE
+from c4.mlp import GroupedEarlyStoppingMLP
 
 CURVE_N = 1_000_000  # positions for the validation curves (from the training pool only)
 TRAIN_EVAL_CAP = 200_000  # training ROC-AUC is computed on at most this many rows
@@ -89,8 +86,9 @@ def learned_eval_call_us(path: Path, boards: np.ndarray) -> float:
     return float(np.median(times) * 1e6)
 
 
-def mlp_cost(mlp: MLPClassifier) -> dict:
+def mlp_cost(mlp) -> dict:
     """Parameters = all weights + biases; MACs per position = weights (one multiply-add each)."""
+    mlp = getattr(mlp, "mlp_", mlp)  # GroupedEarlyStoppingMLP wraps an MLPClassifier
     weights = sum(w.size for w in mlp.coefs_)
     biases = sum(b.size for b in mlp.intercepts_)
     params = weights + biases
@@ -102,10 +100,11 @@ def mlp_cost(mlp: MLPClassifier) -> dict:
 def model_cost_table() -> pd.DataFrame:
     rows = []
     names = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
-    # models-v1 MLP (256-128-64), kept for comparison if present (gh release download models-v1,
-    # then rename final_mlp.joblib to final_mlp_v1.joblib)
-    if (config.MODELS_DIR / "final_mlp_v1.joblib").exists():
-        names.append("mlp_v1")
+    # earlier final MLPs, kept for comparison if present: download release models-v1 / models-v2
+    # and rename final_mlp.joblib to final_mlp_v1.joblib / final_mlp_v2.joblib
+    for old in ("mlp_v1", "mlp_v2"):
+        if (config.MODELS_DIR / f"final_{old}.joblib").exists():
+            names.append(old)
     boards = random_positions(300, config.SEED)
     for name in names:
         path = config.MODELS_DIR / f"final_{name}.joblib"
@@ -132,7 +131,8 @@ def model_cost_table() -> pd.DataFrame:
 
 # --- 2. MLP training curve ----------------------------------------------------
 def mlp_training_table() -> tuple[pd.DataFrame, dict]:
-    mlp = joblib.load(config.MODELS_DIR / "final_mlp.joblib")["model"].steps[-1][1]
+    mlp = joblib.load(config.MODELS_DIR / "final_mlp.joblib")["model"]
+    mlp = mlp.steps[-1][1] if hasattr(mlp, "steps") else mlp
     curve = pd.DataFrame({"epoch": np.arange(1, len(mlp.loss_curve_) + 1),
                           "training_loss": mlp.loss_curve_,
                           "validation_accuracy": mlp.validation_scores_})
@@ -160,8 +160,7 @@ def validation_curves(seed: int) -> pd.DataFrame:
     y = data.binary_target(data.score_for_mark(ps.score, marks))
     groups = data.mirror_group_ids(ps.boards)
     del ps
-    split = GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=config.SEED)
-    pool, _ = next(split.split(X, y, groups))  # the final test set is never touched here
+    pool, _ = data.final_split(groups)  # the final test set is never touched here
     rng = np.random.default_rng(seed)
     idx = np.sort(rng.choice(pool, size=CURVE_N, replace=False))
     X, y, groups = X[idx], y[idx], groups[idx]
@@ -174,9 +173,8 @@ def validation_curves(seed: int) -> pd.DataFrame:
              lambda d=d: DecisionTreeClassifier(max_depth=d, min_samples_leaf=20, random_state=seed))
             for d in TREE_DEPTHS]
     runs += [("mlp", "hidden_layer_sizes", h,
-              lambda h=h: make_pipeline(StandardScaler(),
-                                        MLPClassifier(hidden_layer_sizes=h, alpha=1e-4, early_stopping=True,
-                                                      max_iter=200, random_state=seed)))
+              lambda h=h: GroupedEarlyStoppingMLP(hidden_layer_sizes=h, alpha=1e-4, max_iter=200,
+                                                  random_state=seed))
              for h in MLP_SIZES]
     rows = []
     for model_name, param, value, make in runs:
@@ -249,8 +247,14 @@ def draw_mlp_training(curve: pd.DataFrame, info: dict, path: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--skip-curves", action="store_true", help="only the MLP training curve and model cost")
+    ap.add_argument("--curves-only", action="store_true", help="only the validation curves")
     args = ap.parse_args()
     t0 = time.perf_counter()
+    if args.curves_only:
+        vc = validation_curves(config.SEED)
+        draw_validation_curves(vc, config.FIGURES_DIR / "f2c_validation_curve.png")
+        print(f"done in {(time.perf_counter() - t0) / 60:.1f} min")
+        return
 
     cost = model_cost_table()
     cost.to_csv(config.RESULTS_DIR / "e2c_model_cost.csv", index=False)

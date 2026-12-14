@@ -48,13 +48,13 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit, KFold
-from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
 from c4 import config, data, features
+from c4.mlp import GroupedEarlyStoppingMLP
 
 N_POSITIONS = 250_000  # sampled originals: hold-out + CV pool
 HOLDOUT_FRACTION = 0.2  # share of mirror groups set aside as the honest reference
@@ -65,7 +65,7 @@ MODELS = ["logistic_regression", "decision_tree", "random_forest", "hist_gradien
 def make_model(name: str, seed: int, quick: bool = False):
     """Hyperparameters = E2's choice on 1M positions (results/e2_models.csv, best_params)."""
     if name == "logistic_regression":
-        return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=3000))
+        return make_pipeline(StandardScaler(), LogisticRegression(C=10.0, max_iter=3000))
     if name == "decision_tree":
         return DecisionTreeClassifier(max_depth=14, min_samples_leaf=20, random_state=seed)
     if name == "random_forest":
@@ -75,11 +75,10 @@ def make_model(name: str, seed: int, quick: bool = False):
         return HistGradientBoostingClassifier(max_iter=500, learning_rate=0.1, max_leaf_nodes=63,
                                               random_state=seed)
     if name == "mlp":
-        return make_pipeline(
-            StandardScaler(),
-            MLPClassifier(hidden_layer_sizes=(256, 128, 64), alpha=1e-4, early_stopping=True,
-                          max_iter=20 if quick else 200, random_state=seed),
-        )
+        # early stopping on a mirror-grouped validation split (c4.mlp), so the MLP's own
+        # stopping rule cannot leak; the leak measured here comes from the CV split only
+        return GroupedEarlyStoppingMLP(hidden_layer_sizes=(512, 256, 128, 64), alpha=1e-4,
+                                       max_iter=20 if quick else 200, random_state=seed)
     raise ValueError(name)
 
 

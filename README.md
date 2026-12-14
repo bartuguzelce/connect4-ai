@@ -77,11 +77,11 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 ### Trained models (needed for E5/E6)
 
 The final learned evaluation functions are not in git (`models/` is ignored). Download them
-from the GitHub release `models-v2` (repository collaborators only; `models-v1` keeps the earlier,
-smaller MLP 256-128-64 for comparison):
+from the GitHub release `models-v3` (repository collaborators only; `models-v1` / `models-v2` keep
+the earlier MLPs 256-128-64 / 512-256-128 for comparison):
 
 ```bash
-gh release download models-v2 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
+gh release download models-v3 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
 ```
 
 | File | Model | Test ROC-AUC |
@@ -89,11 +89,11 @@ gh release download models-v2 --repo bartuguzelce/connect4-ai --dir models --pat
 | `final_naive_bayes.joblib` | Gaussian Naive Bayes | 0.899 |
 | `final_logistic_regression.joblib` | Logistic Regression | 0.959 |
 | `final_hist_gradient_boosting.joblib` | HistGradientBoosting | 0.980 |
-| `final_mlp.joblib` | MLP (512-256-128) | 0.994 |
+| `final_mlp.joblib` | MLP (512-256-128-64), mirror-grouped early stopping | 0.994 |
 
 Use them with `LearnedEval("models/final_mlp.joblib")` (`src/c4/eval/learned.py`). They were
 saved with scikit-learn 1.9.1: use the pinned `requirements.txt`, other versions may fail to load them.
-To rebuild them instead (~35 min, needs the data cache):
+To rebuild them instead (~1.5 h, mostly the MLP; needs the data cache):
 `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp`.
 Test ROC-AUC values come from `results/final_models.csv`.
 
