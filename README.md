@@ -24,10 +24,13 @@ pytest                            # should pass
 
 Datasets are **not** committed. They go into `data/raw/` (git-ignored).
 
-| Dataset | Source | Local folder |
-|---|---|---|
-| Connect-4 (UCI, 67,557 positions) | [Kaggle](https://www.kaggle.com/datasets/tbrewer/connect-4) / [UCI](https://archive.ics.uci.edu/dataset/26/connect+4) | `data/raw/uci/` |
-| 1 Million Scored Connect 4 Positions | [Kaggle](https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions) | `data/raw/1m/` |
+| Dataset | Source | Local folder | Use |
+|---|---|---|---|
+| 10M Connect 4 positions & evaluations (`C4_dataset_evaluated.csv`, 9,999,999 rows; also contains the noisier 1M `connect4_dataset_scored.csv`) | [Kaggle](https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions) | `data/raw/1m/` | **all training and testing** |
+| `tbrewer/connect-4` (finished games, not the UCI 8-ply set its page refers to) | [Kaggle](https://www.kaggle.com/datasets/tbrewer/connect-4) | `data/raw/uci/` | data audit only |
+
+SHA-256 of `C4_dataset_evaluated.csv` used for the report:
+`1f915840355033202622d5120210c74a2988d8d9256a7e5ecd2511360d1bac18`.
 
 Kaggle downloads need an API token: Kaggle → *Settings* → *API* → *Generate New Token*.
 Kaggle shows a token string (starts with `KGAT_`). Store it **once, in your own terminal**:
@@ -59,20 +62,22 @@ python -m c4.data
 Every experiment is a single command that writes a CSV to `results/` and a 300-dpi
 figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 
-| # | Question | Command | Output |
-|---|---|---|---|
-| E0 | Data audit: format, label quality, mirror pairs (~30 s) | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` |
-| E2 figures | Model table, confusion matrix, error analysis (from E2's CSVs) | `python experiments/exp2_figures.py` | F2, F-CM, `f2_errors.png` |
-| E2b | Final-model diagnostics: full metric set, calibration, feature importance (~1 min) | `python experiments/exp2b_model_diagnostics.py` | `e2b_metrics.csv`, `e2b_calibration.csv`, `e2b_importance.csv`, `f2b_*.png` |
-| E2c | Validation curves (tree depth, MLP size), MLP training curve, model cost (~8 min; `--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_validation_curve.csv`, `e2c_mlp_training.csv`, `e2c_model_cost.csv`, `f2c_*.png` |
-| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
-| E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
-| E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
-| E4 | Leakage from mirror augmentation (~3 min) | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 |
-| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 |
-| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 |
+| # | Question | Command | Output | Time* |
+|---|---|---|---|---|
+| E0 | Data audit: format, label quality, mirror pairs | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` | 30 s |
+| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 | (Ataberk) |
+| E2 | Model comparison (mirror-grouped 5-fold CV on the training pool) | `python experiments/exp2_train_models.py` | `e2_models.csv`, `e2_confusion.csv`, `e2_errors.csv` | 25 min |
+| E3 | Learning curve (does more data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 | 1.5–2 h |
+| E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 | 6 min |
+| Final | Final models for the tournament (or download release `models-v3`, see below) | `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp` | `models/final_*.joblib`, `final_models.csv` | 1.5 h |
+| E2b | Final-model diagnostics: full metric set, calibration, feature importance | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
+| E2c | Validation curves, MLP training curve, model cost (`--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
+| Figures | E2 table, confusion matrix, error analysis; mirror-pair figure | `python experiments/exp2_figures.py`, `python experiments/fig_mirror_pair.py` | `f2_*.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 1 min |
+| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | (Deniz) |
+| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | (Deniz) |
 
-> Status: the experiment scripts are being written (target: all CSVs by 17 Dec 2026).
+\*Wall-clock time on an Apple M5 (10 cores, 16 GB). E2b, the E2c cost table and E5 need the final
+models. Full reproducibility record: `report/appendix_b_reproducibility.md`.
 
 ### Trained models (needed for E5/E6)
 
