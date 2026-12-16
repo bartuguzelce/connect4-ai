@@ -72,6 +72,7 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | Final | Final models for the tournament (or download release `models-v3`, see below) | `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp` | `models/final_*.joblib`, `final_models.csv` | 1.5 h |
 | E2b | Final-model diagnostics: full metric set, calibration, feature importance | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
 | E2c | Validation curves, MLP training curve, model cost (`--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
+| E2d | Every evaluator (heuristic, fuzzy, learned) on one yardstick: test ROC-AUC, call time, opening moves | `python experiments/exp2d_evaluator_comparison.py` | `e2d_evaluators.csv`, `e2d_opening.csv`, `f2d_*.png` | 1 min |
 | Figures | E2 table, confusion matrix, error analysis; mirror-pair figure | `python experiments/exp2_figures.py`, `python experiments/fig_mirror_pair.py` | `f2_*.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 1 min |
 | E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | (Deniz) |
 | E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | (Deniz) |

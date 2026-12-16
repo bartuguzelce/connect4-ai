@@ -16,7 +16,7 @@ All code, results and figures are in the GitHub repository `bartuguzelce/connect
 | **Hardware** | Apple M5 (10 cores), 16 GB RAM, macOS 27.2.1. E2 needed at most 3.2 GB of memory; the runs on all 8.8M positions need more (not measured), but fit in 16 GB. |
 | **Seeds** | `SEED = 42` in `src/c4/config.py`, used for every sample, split and model. |
 | **Evaluation** | Metrics: ROC-AUC (primary), accuracy, macro-F1, precision, recall, specificity, balanced accuracy at threshold 0.5, Brier score and expected calibration error (10 equal-width bins). Timing: median of single-position calls on one thread. |
-| **Tests** | `pytest` (49 tests at the time of writing) checks the data format, features, mirror augmentation, the split, the grouped early stopping, the learned evaluator and the diagnostics. |
+| **Tests** | `pytest` (56 tests at the time of writing) checks the data format, features, mirror augmentation, the split, the grouped early stopping, the learned evaluator and the diagnostics. |
 
 A fixed seed repeats the same samples and splits, but it does not guarantee bit-identical results on other hardware or library builds: multi-threaded numerical libraries can add floating-point operations in a different order. We therefore expect differences in the last digit of some metrics on another machine, not in the conclusions.
 
@@ -42,6 +42,7 @@ python -m c4.data                                                    # CSV -> .n
 | Leakage (E4) | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, `f4_leakage.png` | 6 min |
 | Final models | `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp` | `models/final_*.joblib`, `final_models.csv` | 1.5 h |
 | Diagnostics (E2b) | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
+| Evaluator comparison (E2d) | `python experiments/exp2d_evaluator_comparison.py` | `e2d_*.csv`, `f2d_*.png` | 1 min |
 | Curves and cost (E2c) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
 | Figures | `python experiments/exp2_figures.py`, `python experiments/fig_mirror_pair.py` | `f2_*.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 1 min |
 | Search efficiency (E1) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv` | *(Ataberk)* |
@@ -51,4 +52,4 @@ python -m c4.data                                                    # CSV -> .n
 \*Wall-clock time on the hardware above. The final models can instead be downloaded:
 `gh release download models-v3 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"`.
 
-Run order matters only where a step reads another step's output: the diagnostics (E2b), the cost table of E2c and the tournament need the final models, and `exp2_figures.py` needs the CSVs of E2.
+Run order matters only where a step reads another step's output: the diagnostics (E2b), the cost table of E2c, the evaluator comparison (E2d) and the tournament need the final models, and `exp2_figures.py` needs the CSVs of E2.
