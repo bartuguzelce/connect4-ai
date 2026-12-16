@@ -17,7 +17,7 @@ This section answers RQ2: which learned model ranks positions best, and whether 
 | Random Forest | 0.9676 ± 0.0002 | 0.9679 | 0.905 | 0.880 |
 | Logistic Regression | 0.9589 ± 0.0004 | 0.9589 | 0.896 | 0.868 |
 | Decision Tree | 0.9522 ± 0.0002 | 0.9531 | 0.887 | 0.857 |
-| Gaussian Naive Bayes | 0.9009 ± 0.0008 | 0.9009 | 0.749 | 0.732 |
+| Gaussian Naive Bayes | 0.9009 ± 0.0008 | 0.9009 | 0.749 | 0.731 |
 | Majority-class baseline | 0.5000 | 0.5000 | 0.724 | 0.420 |
 
 Every learned model ranks positions far better than the baseline, and the MLP is best on every metric. The more flexible models (MLP, gradient boosting) can represent interactions between features that a linear model cannot, while Naive Bayes suffers from its independence assumption: open threes and immediate wins describe the same threat from different angles. Cross-validation and held-out scores differ by at most 0.0015, which indicates that model selection was not optimistic. The baseline shows why accuracy alone is misleading here: by always predicting *win* it reaches 72.4 % accuracy while being unable to rank any position (ROC-AUC 0.5). Naive Bayes shows the reverse case: it ranks reasonably well (ROC-AUC 0.90) but its accuracy at the 0.5 threshold is barely above the baseline, because its probabilities are poorly calibrated (Section 7.2.4).
