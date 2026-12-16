@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Four – play against the AI</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --ink: #1d2330; --muted: #6b7280; --board: #1f5fa8; --board-dark: #174a84;
+    --red: #d62728; --yellow: #f2c80f; --hole: #f8f6f1; --good: #2e7d32; --bad: #c62828;
+    --card: #ffffff; --line: #e3ded3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 40px; display: grid;
+         grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between;
+           flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .play { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .players { display: flex; gap: 18px; font-size: 14px; color: var(--muted); align-items: center; }
+  .chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px;
+          vertical-align: -1px; }
+  .chip.p1 { background: var(--red); } .chip.p2 { background: var(--yellow); }
+  .players .turn { color: var(--ink); font-weight: 600; }
+  .scores { display: grid; grid-template-columns: repeat(7, 64px); gap: 8px; height: 34px; }
+  .score { font-size: 12px; text-align: center; border-radius: 6px; padding: 3px 0; color: var(--muted);
+           font-variant-numeric: tabular-nums; }
+  .score.best { outline: 2px solid var(--ink); color: var(--ink); font-weight: 600; }
+  .score .lbl { display: block; font-size: 10px; opacity: .8; }
+  .board { background: var(--board); padding: 10px; border-radius: 14px; display: grid;
+           grid-template-columns: repeat(7, 64px); gap: 8px; box-shadow: 0 10px 24px rgba(23, 74, 132, .25); }
+  .col { display: grid; grid-template-rows: repeat(6, 64px); gap: 8px; border-radius: 10px; cursor: pointer; }
+  .col:hover { background: var(--board-dark); }
+  .board.locked .col { cursor: default; }
+  .board.locked .col:hover { background: transparent; }
+  .cell { width: 64px; height: 64px; border-radius: 50%; background: var(--hole);
+          box-shadow: inset 0 3px 6px rgba(0,0,0,.25); }
+  .cell.p1 { background: var(--red); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+  .cell.p2 { background: var(--yellow); box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
+  .cell.drop { animation: drop .28s ease-in; }
+  .cell.win { outline: 4px solid #fff; outline-offset: -4px; }
+  .cell.last::after { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%;
+                      background: rgba(255,255,255,.75); margin: 25px auto 0; }
+  @keyframes drop { from { transform: translateY(-260px); } to { transform: translateY(0); } }
+  .colnums { display: grid; grid-template-columns: repeat(7, 64px); gap: 8px; color: var(--muted);
+             font-size: 12px; text-align: center; }
+  .status { font-size: 18px; font-weight: 600; min-height: 26px; text-align: center; }
+  .moves { max-width: 520px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5;
+           font-variant-numeric: tabular-nums; }
+
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+             margin: 0 0 10px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  select, button { font: inherit; font-size: 14px; width: 100%; padding: 8px 10px; border-radius: 8px;
+                   border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  .hidden { display: none !important; }
+  .bar { position: relative; height: 14px; border-radius: 7px; overflow: hidden;
+         background: linear-gradient(90deg, var(--bad), #e8e2d6 50%, var(--good)); }
+  .needle { position: absolute; top: -3px; width: 4px; height: 20px; background: var(--ink);
+            border-radius: 2px; transform: translateX(-2px); transition: left .3s ease; }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+                margin-top: 4px; }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 8px 0 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .evals { display: grid; grid-template-columns: 118px 1fr 48px; gap: 6px 8px; align-items: center;
+           font-size: 12px; }
+  .evals .name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .evals .track { position: relative; height: 10px; background: #efebe3; border-radius: 5px; }
+  .evals .track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px;
+                          background: #b9b2a5; }
+  .evals .fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+  .evals .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .evals .sel { font-weight: 700; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Connect Four — play against the AI</h1>
+    <p>One alpha-beta search, interchangeable evaluation functions (heuristic, fuzzy, learned)</p>
+  </header>
+
+  <section class="play">
+    <div class="players" id="players"></div>
+    <div class="status" id="status">Loading…</div>
+    <div class="scores" id="scores" title="Search score of every column, from the side that just moved"></div>
+    <div class="board" id="board"></div>
+    <div class="colnums" id="colnums"></div>
+    <div class="moves" id="moves"></div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Game</h2>
+      <div class="tabs">
+        <button id="tab-human" class="on">You vs AI</button>
+        <button id="tab-ai">AI vs AI</button>
+      </div>
+
+      <div id="human-settings">
+        <label for="evaluator">AI evaluation function</label>
+        <select id="evaluator"></select>
+        <label for="side">You play</label>
+        <select id="side">
+          <option value="1">Red — you move first</option>
+          <option value="2">Yellow — AI moves first</option>
+        </select>
+      </div>
+
+      <div id="ai-settings" class="hidden">
+        <label for="eval-red">Red AI (moves first)</label>
+        <select id="eval-red"></select>
+        <label for="eval-yellow">Yellow AI</label>
+        <select id="eval-yellow"></select>
+        <label for="delay">Pause between moves</label>
+        <select id="delay">
+          <option value="200">fast (0.2 s)</option>
+          <option value="700" selected>normal (0.7 s)</option>
+          <option value="1500">slow (1.5 s)</option>
+        </select>
+      </div>
+
+      <label for="mode">Search budget (same for every AI)</label>
+      <div class="two">
+        <select id="mode">
+          <option value="depth">Fixed depth</option>
+          <option value="time">Time per move</option>
+        </select>
+        <select id="depth"></select>
+        <select id="time" class="hidden">
+          <option value="0.1">0.1 s</option>
+          <option value="0.25">0.25 s</option>
+          <option value="0.5" selected>0.5 s</option>
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+        </select>
+      </div>
+
+      <div class="row" id="human-buttons">
+        <button class="primary" id="newgame">New game</button>
+        <button id="undo">Undo</button>
+      </div>
+      <div class="row hidden" id="ai-buttons">
+        <button class="primary" id="run">Start</button>
+        <button id="step">One move</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="row">
+        <button id="gif">Save game as GIF</button>
+      </div>
+      <p class="note" id="gifnote">Saves the moves played so far into the slides/ folder.</p>
+    </div>
+
+    <div class="card">
+      <h2 id="evals-title">All evaluators on this position (your view)</h2>
+      <div class="evals" id="evals"></div>
+      <div class="bar-labels"><span id="lab-left">bad for you</span><span id="lab-right">good for you</span></div>
+      <p class="note">Static evaluation (no search) of the current board by every evaluation function.</p>
+    </div>
+
+    <div class="card">
+      <h2>Last AI move</h2>
+      <dl>
+        <dt>Played by</dt><dd id="m-who">—</dd>
+        <dt>Column</dt><dd id="m-col">—</dd>
+        <dt>Depth reached</dt><dd id="m-depth">—</dd>
+        <dt>Positions searched</dt><dd id="m-nodes">—</dd>
+        <dt>Thinking time</dt><dd id="m-ms">—</dd>
+        <dt>Search score</dt><dd id="m-score">—</dd>
+      </dl>
+      <p class="note">Numbers above the board: search score of every column for the side that just moved; ±999 means a forced win or loss was found.</p>
+    </div>
+  </aside>
+</main>
+
+<script>
+const ROWS = 6, COLS = 7, WIN = 1000;
+let names = {};                       // evaluator id -> label
+let board, history, moves, human, over, busy, lastCell, mode = "human", running = false;
+const $ = id => document.getElementById(id);
+const boardEl = $("board");
+
+// ---------- rules ----------
+const emptyBoard = () => Array.from({length: ROWS}, () => Array(COLS).fill(0));
+function dropRow(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (b[r][c] === 0) return r; return -1; }
+function winningCells(b) {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const m = b[r][c]; if (!m) continue;
+    for (const [dr, dc] of [[0,1],[1,0],[1,1],[-1,1]]) {
+      const cells = [[r, c]];
+      for (let k = 1; k < 4; k++) {
+        const rr = r + dr * k, cc = c + dc * k;
+        if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || b[rr][cc] !== m) break;
+        cells.push([rr, cc]);
+      }
+      if (cells.length === 4) return {mark: m, cells};
+    }
+  }
+  return null;
+}
+const isFull = b => b[0].every(v => v !== 0);
+const sideToMove = () => (moves.length % 2 === 0 ? 1 : 2);
+const label = id => names[id] || id;
+
+// ---------- settings ----------
+function budget() {
+  return $("mode").value === "time" ? {time_limit: Number($("time").value)} : {depth: Number($("depth").value)};
+}
+function evaluatorFor(mark) {
+  if (mode === "human") return $("evaluator").value;
+  return mark === 1 ? $("eval-red").value : $("eval-yellow").value;
+}
+function viewMark() { return mode === "human" ? human : 1; }   // whose point of view the panels use
+function playerName(mark) {
+  if (mode === "human") return mark === human ? "You" : "AI (" + label($("evaluator").value) + ")";
+  return label(evaluatorFor(mark));
+}
+
+// ---------- drawing ----------
+function render(dropCell) {
+  boardEl.innerHTML = "";
+  const win = winningCells(board);
+  for (let c = 0; c < COLS; c++) {
+    const col = document.createElement("div");
+    col.className = "col";
+    col.onclick = () => humanMove(c);
+    for (let r = 0; r < ROWS; r++) {
+      const cell = document.createElement("div");
+      cell.className = "cell" + (board[r][c] ? " p" + board[r][c] : "");
+      if (dropCell && dropCell[0] === r && dropCell[1] === c) cell.classList.add("drop");
+      if (lastCell && lastCell[0] === r && lastCell[1] === c && !win) cell.classList.add("last");
+      if (win && win.cells.some(([rr, cc]) => rr === r && cc === c)) cell.classList.add("win");
+      col.appendChild(cell);
+    }
+    boardEl.appendChild(col);
+  }
+  boardEl.classList.toggle("locked", busy || over || mode === "ai");
+  $("undo").disabled = busy || history.length === 0;
+  const turn = over ? 0 : sideToMove();
+  $("players").innerHTML = [1, 2].map(m =>
+    `<span class="${m === turn ? "turn" : ""}"><span class="chip p${m}"></span>${m === 1 ? "Red" : "Yellow"}: ${playerName(m)}</span>`).join("");
+  $("moves").textContent = moves.length ? "Moves (columns): " + moves.map(m => m.col).join(" ") : "";
+  $("gif").disabled = moves.length === 0 || busy;
+}
+function setStatus(text) { $("status").textContent = text; }
+function scoreText(s) {
+  if (s >= 900) return "forced win in " + Math.ceil((WIN - s) / 2);
+  if (s <= -900) return "forced loss in " + Math.ceil((WIN + s) / 2);
+  return (s >= 0 ? "+" : "") + s.toFixed(2);
+}
+function showRootScores(scores, best) {
+  const el = $("scores"); el.innerHTML = "";
+  for (let c = 0; c < COLS; c++) {
+    const d = document.createElement("div");
+    d.className = "score";
+    if (scores && String(c) in scores) {
+      const s = scores[String(c)];
+      d.innerHTML = (Math.abs(s) >= 900 ? (s > 0 ? "+999" : "−999") : (s >= 0 ? "+" : "") + s.toFixed(2))
+                    + '<span class="lbl">score</span>';
+      const t = Math.max(-1, Math.min(1, Math.abs(s) >= 900 ? Math.sign(s) : s));
+      d.style.background = t >= 0 ? `rgba(46,125,50,${0.12 + 0.3 * t})` : `rgba(198,40,40,${0.12 - 0.3 * t})`;
+      if (c === best) d.classList.add("best");
+    }
+    el.appendChild(d);
+  }
+}
+function clearLastMove() { ["m-who","m-col","m-depth","m-nodes","m-ms","m-score"].forEach(id => $(id).textContent = "—"); }
+
+// ---------- server ----------
+async function api(path, body) {
+  const res = await fetch(path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+async function updateEvals() {
+  const view = viewMark();
+  $("lab-left").textContent = mode === "human" ? "bad for you" : "good for Yellow";
+  $("lab-right").textContent = mode === "human" ? "good for you" : "good for Red";
+  const el = $("evals");
+  try {
+    const r = await api("/api/evaluate_all", {board, mark: view});
+    el.innerHTML = "";
+    if (r.status !== "ongoing") { el.innerHTML = '<span class="note">Game over.</span>'; return; }
+    const highlight = new Set(mode === "human" ? [$("evaluator").value] : [$("eval-red").value, $("eval-yellow").value]);
+    for (const [id, v] of Object.entries(r.values)) {
+      const left = v >= 0 ? 50 : 50 + 50 * v, width = 50 * Math.abs(v);
+      const color = v >= 0 ? "var(--good)" : "var(--bad)";
+      el.insertAdjacentHTML("beforeend",
+        `<div class="name ${highlight.has(id) ? "sel" : ""}" title="${label(id)}">${label(id)}</div>
+         <div class="track"><div class="fill" style="left:${left}%;width:${width}%;background:${color}"></div></div>
+         <div class="num ${highlight.has(id) ? "sel" : ""}">${(v >= 0 ? "+" : "") + v.toFixed(2)}</div>`);
+    }
+  } catch (e) { el.innerHTML = '<span class="note">' + e.message + "</span>"; }
+}
+
+// ---------- moves ----------
+function place(c, mark) {
+  const r = dropRow(board, c);
+  board[r][c] = mark; lastCell = [r, c]; moves.push({col: c, mark});
+  render([r, c]);
+}
+function checkEnd() {
+  const w = winningCells(board);
+  if (w) {
+    over = true;
+    if (mode === "human") setStatus(w.mark === human ? "You win! 🎉" : "The AI wins.");
+    else setStatus((w.mark === 1 ? "Red" : "Yellow") + " (" + label(evaluatorFor(w.mark)) + ") wins.");
+    return true;
+  }
+  if (isFull(board)) { over = true; setStatus("Draw."); return true; }
+  return false;
+}
+async function aiMove() {
+  const mark = sideToMove(), ev = evaluatorFor(mark);
+  busy = true; render(); setStatus(label(ev) + " is thinking…");
+  try {
+    const r = await api("/api/move", {board, mark, evaluator: ev, ...budget()});
+    showRootScores(r.root_scores, r.col);
+    place(r.col, mark);
+    $("m-who").textContent = (mark === 1 ? "Red" : "Yellow") + " — " + label(ev);
+    $("m-col").textContent = r.col;
+    $("m-depth").textContent = r.depth;
+    $("m-nodes").textContent = r.nodes.toLocaleString("en-US");
+    $("m-ms").textContent = r.ms + " ms";
+    $("m-score").textContent = scoreText(r.score);
+  } catch (e) { setStatus("Error: " + e.message); busy = false; running = false; render(); return false; }
+  busy = false;
+  await updateEvals();
+  if (checkEnd()) { running = false; $("run").textContent = "Start"; render(); return false; }
+  render();
+  return true;
+}
+async function humanMove(c) {
+  if (mode !== "human" || busy || over || dropRow(board, c) < 0) return;
+  history.push({board: board.map(r => r.slice()), lastCell, nMoves: moves.length});
+  place(c, human);
+  await updateEvals();
+  if (checkEnd()) { render(); return; }
+  if (await aiMove()) setStatus("Your move — click a column.");
+}
+function undo() {
+  if (busy || history.length === 0) return;
+  const prev = history.pop();
+  board = prev.board; lastCell = prev.lastCell; moves = moves.slice(0, prev.nMoves); over = false;
+  showRootScores(null); render(); updateEvals();
+  setStatus("Your move — click a column.");
+}
+
+// ---------- AI vs AI ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function runLoop() {
+  while (running && !over) {
+    if (!(await aiMove())) break;
+    if (running && !over) { setStatus("Next move…"); await sleep(Number($("delay").value)); }
+  }
+  if (!over) setStatus("Paused.");
+  running = false; $("run").textContent = over ? "Start" : "Continue"; render();
+}
+function toggleRun() {
+  if (over) return;
+  running = !running;
+  $("run").textContent = running ? "Pause" : "Continue";
+  if (running) runLoop();
+}
+async function oneMove() { if (!running && !busy && !over) { await aiMove(); if (!over) setStatus("Paused."); } }
+
+// ---------- setup ----------
+async function newGame() {
+  running = false;
+  board = emptyBoard(); history = []; moves = []; over = false; busy = false; lastCell = null;
+  human = Number($("side").value);
+  showRootScores(null); clearLastMove(); $("run").textContent = "Start";
+  $("gifnote").textContent = "Saves the moves played so far into the slides/ folder.";
+  render(); await updateEvals();
+  if (mode === "ai") { setStatus("Press Start, or play one move at a time."); return; }
+  if (human === 2) { if (await aiMove()) setStatus("Your move — click a column."); }
+  else setStatus("Your move — click a column.");
+}
+function setMode(m) {
+  if (busy) return;
+  mode = m;
+  $("tab-human").classList.toggle("on", m === "human");
+  $("tab-ai").classList.toggle("on", m === "ai");
+  ["human-settings", "human-buttons"].forEach(id => $(id).classList.toggle("hidden", m !== "human"));
+  ["ai-settings", "ai-buttons"].forEach(id => $(id).classList.toggle("hidden", m !== "ai"));
+  $("evals-title").textContent = m === "human" ? "All evaluators on this position (your view)"
+                                               : "All evaluators on this position (Red's view)";
+  newGame();
+}
+async function saveGif() {
+  if (!moves.length || busy) return;
+  $("gifnote").textContent = "Rendering GIF…";
+  try {
+    const labels = {1: mode === "human" ? (human === 1 ? "You" : label($("evaluator").value)) : label($("eval-red").value),
+                    2: mode === "human" ? (human === 2 ? "You" : label($("evaluator").value)) : label($("eval-yellow").value)};
+    const r = await api("/api/gif", {moves, labels});
+    $("gifnote").textContent = "Saved: " + r.path;
+  } catch (e) { $("gifnote").textContent = "Error: " + e.message; }
+}
+async function init() {
+  $("colnums").innerHTML = Array.from({length: COLS}, (_, c) => `<div>${c}</div>`).join("");
+  const info = await api("/api/evaluators");
+  names = info.evaluators;
+  for (const sel of ["evaluator", "eval-red", "eval-yellow"])
+    for (const [k, v] of Object.entries(names)) $(sel).add(new Option(v, k));
+  $("eval-yellow").value = "heuristic" in names ? "heuristic" : Object.keys(names)[0];
+  for (let d = 1; d <= info.max_depth; d++) $("depth").add(new Option("depth " + d, d));
+  $("depth").value = 5;
+  $("mode").onchange = () => { const t = $("mode").value === "time";
+    $("depth").classList.toggle("hidden", t); $("time").classList.toggle("hidden", !t); };
+  $("tab-human").onclick = () => setMode("human");
+  $("tab-ai").onclick = () => setMode("ai");
+  $("newgame").onclick = newGame; $("undo").onclick = undo;
+  $("run").onclick = toggleRun; $("step").onclick = oneMove; $("reset").onclick = newGame;
+  $("gif").onclick = saveGif;
+  for (const id of ["evaluator", "eval-red", "eval-yellow"]) $(id).onchange = () => { render(); updateEvals(); };
+  $("side").onchange = newGame;
+  newGame();
+}
+init().catch(e => setStatus("Could not reach the demo server: " + e.message));
+</script>
+</body>
+</html>

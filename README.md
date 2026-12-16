@@ -103,6 +103,28 @@ To rebuild them instead (~1.5 h, mostly the MLP; needs the data cache):
 `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp`.
 Test ROC-AUC values come from `results/final_models.csv`.
 
+## Demo: play against the AI
+
+```bash
+python demo/server.py            # then open http://127.0.0.1:8765
+```
+
+A local page (served only on 127.0.0.1, standard library only) with an alpha-beta search and a
+choice of evaluation function (MLP, gradient boosting, logistic regression, Naive Bayes,
+heuristic, fuzzy Mamdani / Sugeno):
+
+- **You vs AI** or **AI vs AI** (two evaluators play each other; start, pause or step);
+- **search budget:** fixed depth 1–7, or a fixed **time per move** (iterative deepening; the
+  reached depth is shown), the same for every AI, so speed and accuracy can be compared live;
+- the search score of every column, and a panel with **every evaluator's** static view of the
+  current position;
+- **Save game as GIF** writes the game to `slides/demo_game_<time>.gif` (git-ignored; rename the
+  one you keep for the slides).
+
+The learned evaluators need the final models (`models-v3`, see above).
+The search in `demo/demo_search.py` is a **demo-only** stand-in until the team's engine
+(`src/c4/search.py`) is in the repository; no experiment uses it.
+
 ## 4. Repository layout
 
 ```
