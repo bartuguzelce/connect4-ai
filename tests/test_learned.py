@@ -44,12 +44,23 @@ def tiny_model_path(tmp_path_factory):
 
 
 def test_value_is_two_p_win_minus_one_for_the_mover(tiny_model_path):
-    ev = LearnedEval(tiny_model_path, single_thread=False)
+    ev = LearnedEval(tiny_model_path, single_thread=False, mirror_average=False)
     b = random_positions(1, seed=5)[0]
     mover = int(data.side_to_move(b[None])[0])
     p = ev.model.predict_proba(features.board_features(b, mover)[None])[0, 1]
     assert ev(b, mover) == pytest.approx(2 * p - 1)
     assert -1.0 <= ev(b, mover) <= 1.0
+
+
+def test_mirror_average_is_the_mean_of_board_and_mirror(tiny_model_path):
+    raw = LearnedEval(tiny_model_path, single_thread=False, mirror_average=False)
+    sym = LearnedEval(tiny_model_path, single_thread=False)
+    for b in random_positions(20, seed=11):
+        mover = int(data.side_to_move(b[None])[0])
+        expected = (raw(b, mover) + raw(b[:, ::-1], mover)) / 2
+        assert sym(b, mover) == pytest.approx(expected, abs=1e-6)
+        assert sym(b, 1) == pytest.approx(sym(np.ascontiguousarray(b[:, ::-1]), 1), abs=1e-6)  # symmetric
+        assert -1.0 <= sym(b, mover) <= 1.0
 
 
 def test_other_mark_gets_the_negated_value(tiny_model_path):
