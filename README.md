@@ -119,7 +119,14 @@ heuristic, fuzzy Mamdani / Sugeno):
 - the search score of every column, and a panel with **every evaluator's** static view of the
   current position;
 - **Save game as GIF** writes the game to `slides/demo_game_<time>.gif` (git-ignored; rename the
-  one you keep for the slides).
+  one you keep for the slides);
+- **difficulty levels** (Easy: Naive Bayes, depth 2 · Medium: logistic regression, depth 4 ·
+  Hard: MLP, depth 6) and a **Hint** button (the AI's move for your side);
+- the eight engineered **features the learned models see**, with each one's permutation importance
+  from `results/e2b_importance.csv` for the selected model;
+- a **position code** (the columns played, e.g. `3324`) to copy a position or set one up;
+- an **evaluation graph**: every evaluator's static value of each position of the game so far
+  (the evaluators that are playing are shown; click a name to add or hide the others).
 
 The learned evaluators need the final models (`models-v3`, see above).
 The search in `demo/demo_search.py` is a **demo-only** stand-in until the team's engine

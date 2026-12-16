@@ -10,12 +10,15 @@ or for a fixed time per move (iterative deepening):
     download with: gh release download models-v3 --repo bartuguzelce/connect4-ai --dir models)
   * hand-crafted heuristic, fuzzy Mamdani, fuzzy Sugeno (src/c4/eval/)
 Also: AI vs AI games (the page alternates two evaluators), all evaluators' static view of the
-current position, and export of a finished game as a GIF into slides/.
+current position, the engineered features the learned models see (with their permutation
+importance from results/e2b_importance.csv), a graph of every evaluator's value after each move,
+and export of a finished game as a GIF into slides/.
 Only the Python standard library is used for the server.
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import sys
 from functools import lru_cache
@@ -28,11 +31,11 @@ sys.path.insert(0, str(ROOT / "demo"))
 
 import numpy as np
 
-from c4 import config
+from c4 import config, features
 from c4.eval.fuzzy import mamdani, sugeno
 from c4.eval.heuristic import heuristic
 from c4.eval.learned import LearnedEval
-from demo_search import best_move, best_move_timed, status
+from demo_search import _evaluate_many, best_move, best_move_timed, play, status
 from gif import save_game_gif
 
 HOST, PORT = "127.0.0.1", 8765
@@ -43,6 +46,8 @@ HAND = {"heuristic": ("Heuristic", heuristic), "mamdani": ("Fuzzy Mamdani", mamd
         "sugeno": ("Fuzzy Sugeno", sugeno)}
 MAX_DEPTH = 7
 MAX_TIME_S = 5.0
+ENGINEERED = features.FEATURE_NAMES[config.ROWS * config.COLS:]  # the 8 non-cell features
+IMPORTANCE_CSV = ROOT / "results" / "e2b_importance.csv"
 
 
 def available() -> dict[str, str]:
@@ -58,6 +63,41 @@ def evaluator(name: str):
     if name in LEARNED:
         return LearnedEval(config.MODELS_DIR / f"final_{name}.joblib")
     raise ValueError(f"unknown evaluator {name}")
+
+
+@lru_cache(maxsize=1)
+def importance() -> dict[str, dict[str, float]]:
+    """Permutation importance (test AUC drop) per learned model and feature, from E2b."""
+    table: dict[str, dict[str, float]] = {}
+    if IMPORTANCE_CSV.exists():
+        with IMPORTANCE_CSV.open() as fh:
+            for row in csv.DictReader(fh):
+                if row["method"] == "permutation_auc_drop":
+                    table.setdefault(row["model"], {})[row["feature"]] = float(row["importance_mean"])
+    return table
+
+
+def evaluation_history(moves: list[dict], mark: int, names=None) -> dict:
+    """Static value of every position of a game (from `mark`'s side) for each evaluator.
+
+    Position k is the board after the first k moves (k = 0 is the empty board). Finished
+    positions are left out: evaluators are only defined on non-terminal boards (§6.2).
+    """
+    names = list(available()) if names is None else list(names)
+    board = np.zeros((config.ROWS, config.COLS), dtype=np.int8)
+    boards, plies = [], []
+    for k in range(len(moves) + 1):
+        if status(board) != "ongoing":
+            break
+        boards.append(board)
+        plies.append(k)
+        if k < len(moves):
+            col, who = int(moves[k]["col"]), int(moves[k]["mark"])
+            if who != k % 2 + 1 or not 0 <= col < config.COLS or board[0, col] != 0:
+                raise ValueError(f"move {k + 1} is not legal")
+            board = play(board, col, who)
+    values = {n: [round(float(v), 4) for v in _evaluate_many(evaluator(n), boards, mark)] for n in names}
+    return {"plies": plies, "values": values}
 
 
 def parse_board(raw) -> np.ndarray:
@@ -112,6 +152,15 @@ class Handler(BaseHTTPRequestHandler):
                 st = status(board)
                 values = {} if st != "ongoing" else {name: float(evaluator(name)(board, mark)) for name in available()}
                 return self._json(200, {"status": st, "values": values})
+            if self.path == "/api/features":
+                mark = int(req["mark"])  # side to move: the learned models see the board from its side
+                x = features.board_features(board, mark)[config.ROWS * config.COLS:]
+                imp = importance().get(req.get("evaluator", ""), {})
+                return self._json(200, {"features": {n: float(v) for n, v in zip(ENGINEERED, x)},
+                                        "importance": {n: imp[n] for n in ENGINEERED if n in imp},
+                                        "cells_importance": imp.get("all_42_cells")})
+            if self.path == "/api/history":
+                return self._json(200, evaluation_history(req.get("moves", []), int(req.get("mark", 1))))
             if self.path == "/api/gif":
                 path = save_game_gif(req["moves"], {str(k): v for k, v in req.get("labels", {}).items()})
                 return self._json(200, {"path": str(path.relative_to(ROOT))})
