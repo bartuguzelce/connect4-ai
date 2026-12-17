@@ -44,7 +44,7 @@ python -m c4.data                                                    # CSV -> .n
 | Diagnostics (E2b) | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
 | Evaluator comparison (E2d) | `python experiments/exp2d_evaluator_comparison.py` | `e2d_*.csv`, `f2d_*.png` | 1 min |
 | Curves and cost (E2c) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
-| Figures | `python experiments/exp2_figures.py`, `python experiments/fig_mirror_pair.py` | `f2_*.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 1 min |
+| Figures (redraw only) | `python experiments/make_figures.py --with-data` (all data and model figures from the CSVs, shared style of `c4.plotting`) | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
 | Search efficiency (E1) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv` | *(Ataberk)* |
 | Tournament (E5) | `python experiments/exp5_tournament.py` | `e5_tournament.csv` | *(Deniz)* |
 | Speed vs. strength (E6) | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv` | *(Deniz)* |

@@ -34,7 +34,7 @@ Logistic Regression stops improving after about 10,000 positions (test ROC-AUC 0
 
 ![Figure 3](../results/figures/f4_leakage.png)
 
-**Figure 3.** Left: cross-validation ROC-AUC minus the ROC-AUC on an untouched hold-out set, for four protocols. Right: validation accuracy of the leaky protocol, split by whether the row's mirror image was in the training fold (results/e4_leakage.csv).
+**Figure 3.** Left: cross-validation ROC-AUC minus the ROC-AUC on an untouched hold-out set, for four protocols (red, hatched: mirror augmentation before a random KFold split, the leaky protocol; blue: augmentation with GroupKFold, the correct one). Right: validation accuracy of the leaky protocol, split by whether the row's mirror image was in the training fold (results/e4_leakage.csv).
 
 When the mirror augmentation is applied before splitting and rows are assigned to folds at random, cross-validation overstates the real score: by 0.0034 ROC-AUC for the decision tree, 0.0012 for the random forest and the MLP, 0.0010 for gradient boosting and 0.0004 for Logistic Regression. With mirror-grouped splits the gap stays between 0.0003 and 0.0006 for every model, which is within the noise of a single hold-out set. The leak is small because a mirror image is not a copy of a row in feature space: the 42 cell features change places and only the 8 engineered features stay the same, so only models that can memorise individual positions profit from it. The effect is real but model-dependent and could not have been predicted in advance; the grouped protocol is the safeguard that makes all other results in this section trustworthy.
 
@@ -50,7 +50,7 @@ These diagnostics use the four final models on the final test set (results/e2b_m
 
 ![Figure 4](../results/figures/f2d_evaluators.png)
 
-**Figure 4.** Ranking quality on the final test set against the time of one evaluation, for every evaluator the search engine can use (results/e2d_evaluators.csv).
+**Figure 4.** Ranking quality on the final test set against the time of one evaluation, for every evaluator the search engine can use; marker shape shows the family, and each evaluator keeps the same colour in every figure (results/e2d_evaluators.csv).
 
 Before the tournament we scored the hand-crafted and fuzzy evaluators with the same labels as the learned models. They were not designed to predict these labels, so the comparison measures how well their scores order positions like the data does. The learned models rank far better (MLP 0.995, Logistic Regression 0.959) than the heuristic (0.836) and the fuzzy evaluators (Mamdani 0.814, Sugeno 0.799), and the fuzzy evaluators give a score of zero to 37.5 % of the test positions, ties that the search cannot break. The cost points the other way: one heuristic evaluation takes about 8 µs, the fuzzy ones about 40 µs and the MLP about 170 µs. Averaging the MLP over the board and its mirror image (Section 5.3.4) raised its test ROC-AUC from 0.9940 to 0.9946 for about 35 µs more per call. A check of the opening moves shows what the MLP has learned: after the first move it rates the centre column highest (+1.00), the two neighbouring columns next (+0.50 each) and the outer columns lowest (−0.98), the same order as the solved game, in which only the centre wins for the first player and the neighbouring columns lead to a draw (Allis, 1988).
 

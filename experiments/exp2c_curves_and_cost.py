@@ -45,14 +45,23 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.tree import DecisionTreeClassifier
 
-from c4 import config, data, features
+from c4 import config, data, features, plotting
 from c4.mlp import GroupedEarlyStoppingMLP
 
 CURVE_N = 1_000_000  # positions for the validation curves (from the training pool only)
 TRAIN_EVAL_CAP = 200_000  # training ROC-AUC is computed on at most this many rows
 TREE_DEPTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 25, 30, None]  # None = grow until pure
 MLP_SIZES = [(32,), (64, 32), (128, 64), (256, 128), (256, 128, 64), (512, 256, 128), (512, 256, 128, 64)]
-E2_CHOICE = {"decision_tree": "14", "mlp": "256-128-64"}
+
+
+def e2_choice() -> dict[str, str]:
+    """Settings E2 chose for the decision tree and the MLP, read from e2_models.csv (not hard-coded)."""
+    import ast
+
+    models = pd.read_csv(config.RESULTS_DIR / "e2_models.csv").set_index("model")["best_params"]
+    tree = ast.literal_eval(models["decision_tree"])
+    mlp = ast.literal_eval(models["mlp"])
+    return {"decision_tree": label(tree["max_depth"]), "mlp": label(tuple(mlp["hidden_layer_sizes"]))}
 
 
 # --- 3. Model cost ------------------------------------------------------------
@@ -194,6 +203,8 @@ def validation_curves(seed: int) -> pd.DataFrame:
 
 # --- Figures ------------------------------------------------------------------
 def draw_validation_curves(vc: pd.DataFrame, path: Path) -> None:
+    plotting.apply_style()
+    choice = e2_choice()
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.4))
     for ax, (name, title, xlabel) in zip(axes, [
         ("decision_tree", "Decision tree: how deep is justified?", "max_depth"),
@@ -201,47 +212,46 @@ def draw_validation_curves(vc: pd.DataFrame, path: Path) -> None:
     ]):
         g = vc[vc["model"] == name].reset_index(drop=True)
         x = np.arange(len(g))
-        ax.plot(x, g["train_roc_auc"], marker="o", ls="--", label="training")
-        ax.plot(x, g["validation_roc_auc"], marker="o", label="validation")
+        c = plotting.color(name)
+        ax.plot(x, g["train_roc_auc"], marker="o", ls="--", color=c, alpha=0.6, label="training")
+        ax.plot(x, g["validation_roc_auc"], marker="o", color=c, label="validation")
         best = int(g["validation_roc_auc"].idxmax())
-        ax.scatter([best], [g.loc[best, "validation_roc_auc"]], s=120, facecolors="none", edgecolors="black",
-                   zorder=3, label=f"best validation ({g.loc[best, 'value']})")
-        if E2_CHOICE[name] in set(g["value"]):
-            k = int(g.index[g["value"] == E2_CHOICE[name]][0])
-            ax.axvline(k, color="gray", ls=":", lw=1, label=f"E2 choice ({E2_CHOICE[name]})")
+        ax.scatter([best], [g.loc[best, "validation_roc_auc"]], s=140, facecolors="none", edgecolors="#222222",
+                   linewidths=1.5, zorder=3, label=f"best validation ({g.loc[best, 'value']})")
+        if choice[name] in set(g["value"]):
+            k = int(g.index[g["value"] == choice[name]][0])
+            ax.axvline(k, color="#555555", ls=":", lw=1.2, label=f"E2 choice ({choice[name]})")
         ax.set_xticks(x, g["value"], rotation=30 if name == "mlp" else 0, fontsize=8)
         ax.set_xlabel(xlabel)
         ax.set_ylabel("ROC-AUC")
-        ax.set_title(title, fontsize=10)
-        ax.grid(alpha=0.3)
+        ax.set_title(title, fontsize=11)
         ax.legend(fontsize=7)
     n_tr = int(vc["n_train"].iloc[0])
-    fig.suptitle(f"Validation curves ({n_tr:,} training positions, mirror-grouped validation)", fontsize=11)
+    fig.suptitle(f"Validation curves ({n_tr:,} training positions, mirror-grouped validation)", fontsize=12)
     fig.tight_layout()
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def draw_mlp_training(curve: pd.DataFrame, info: dict, path: Path) -> None:
-    fig, ax1 = plt.subplots(figsize=(7, 4))
-    ax1.plot(curve["epoch"], curve["training_loss"], color="#4c78a8", marker="o", ms=3, label="training loss")
-    ax1.set_xlabel("epoch")
-    ax1.set_ylabel("training loss (log-loss + L2)", color="#4c78a8")
-    ax2 = ax1.twinx()
-    ax2.plot(curve["epoch"], curve["validation_accuracy"], color="#e45756", marker="o", ms=3,
-             label="validation accuracy")
-    ax2.set_ylabel("validation accuracy", color="#e45756")
-    ax2.axvline(info["best_epoch"], color="gray", ls=":", lw=1)
-    ax2.annotate(f"best epoch {info['best_epoch']}", (info["best_epoch"], info["best_validation_accuracy"]),
-                 textcoords="offset points", xytext=(-90, -25), fontsize=8)
+    """Two panels on one epoch axis (one measure per y-axis, no twin axes)."""
+    plotting.apply_style()
+    c = plotting.color("mlp")
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5.2), sharex=True)
+    ax1.plot(curve["epoch"], curve["training_loss"], color=c, marker="o", ms=3)
+    ax1.set_ylabel("training loss\n(log-loss + L2)")
+    ax2.plot(curve["epoch"], curve["validation_accuracy"], color=c, marker="o", ms=3)
+    ax2.set_ylabel("validation accuracy\n(mirror-grouped)")
+    ax2.set_xlabel("epoch")
+    for ax in (ax1, ax2):
+        ax.axvline(info["best_epoch"], color="#555555", ls=":", lw=1.2)
+    ax2.annotate(f"best epoch {info['best_epoch']} (weights kept)",
+                 (info["best_epoch"], info["best_validation_accuracy"]),
+                 textcoords="offset points", xytext=(-8, -22), ha="right", fontsize=8)
     ax1.set_title(f"Final MLP: stopped after {info['epochs_run']} epochs, when validation accuracy had not "
                   f"improved by > {info['tol']:g}\nfor {info['n_iter_no_change']} epochs "
-                  f"({info['validation_fraction']:.0%} of training rows held out); best weights kept",
-                  fontsize=9)
-    ax1.grid(alpha=0.3)
+                  f"({info['validation_fraction']:.0%} of training rows held out)", fontsize=10)
     fig.tight_layout()
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def main() -> None:

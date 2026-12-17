@@ -53,7 +53,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
-from c4 import config, data, features
+from c4 import config, data, features, plotting
 from c4.mlp import GroupedEarlyStoppingMLP
 
 N_POSITIONS = 250_000  # sampled originals: hold-out + CV pool
@@ -124,43 +124,48 @@ def prepare(boards: np.ndarray, y: np.ndarray, augment: bool):
 
 
 def draw(table: pd.DataFrame, path: Path) -> None:
-    """Draft F4. Left: CV ROC-AUC minus hold-out ROC-AUC (inflation) per model and protocol.
+    """F4. Left: CV ROC-AUC minus hold-out ROC-AUC (inflation) per model and protocol.
     Right: validation accuracy of the leaky protocol on rows whose mirror was / was not trained on."""
+    plotting.apply_style()
     agg = table.groupby(["data", "splitter", "model"], sort=False).mean(numeric_only=True).reset_index()
     agg["gap"] = agg["cv_roc_auc"] - agg["holdout_roc_auc"]
     models = list(dict.fromkeys(table["model"]))
-    conds = [("original", "kfold"), ("original", "group_kfold"), ("augmented", "kfold"), ("augmented", "group_kfold")]
-    labels = {("original", "kfold"): "original + KFold", ("original", "group_kfold"): "original + GroupKFold",
-              ("augmented", "kfold"): "augmented + KFold (leaky)",
-              ("augmented", "group_kfold"): "augmented + GroupKFold (correct)"}
-
+    # The two protocols that matter are coloured (leaky = red with hatching, correct = blue);
+    # the two without augmentation are context in light and mid grey.
+    conds = [
+        (("original", "kfold"), "original + KFold", "#cfcfcf", None),
+        (("original", "group_kfold"), "original + GroupKFold", "#9a9a9a", None),
+        (("augmented", "kfold"), "augmented before split + KFold (leaky)", "#ec4647", "//"),
+        (("augmented", "group_kfold"), "augmented + GroupKFold (correct)", "#257de0", None),
+    ]
+    ticks = [plotting.label(m).replace(" ", "\n", 1) for m in models]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [3, 2]})
     x = np.arange(len(models))
     w = 0.2
-    for i, cond in enumerate(conds):
+    for i, (cond, text, colour, hatch) in enumerate(conds):
         g = agg[(agg["data"] == cond[0]) & (agg["splitter"] == cond[1])].set_index("model").reindex(models)
-        ax1.bar(x + (i - 1.5) * w, g["gap"] * 100, w, label=labels[cond])
-    ax1.axhline(0, color="black", lw=0.8)
-    ax1.set_xticks(x, [m.replace("_", "\n") for m in models], fontsize=8)
+        ax1.bar(x + (i - 1.5) * w, g["gap"] * 100, w * 0.92, label=text, color=colour, hatch=hatch,
+                edgecolor="white", linewidth=0.5)
+    ax1.axhline(0, color="#333333", lw=0.8)
+    ax1.set_xticks(x, ticks, fontsize=8)
     ax1.set_ylabel("(CV ROC-AUC − hold-out ROC-AUC) × 100")
-    ax1.set_title("How much does cross-validation overstate the real score?")
+    ax1.set_title("How much does cross-validation overstate the real score?", fontsize=11)
     ax1.legend(fontsize=7)
-    ax1.grid(axis="y", alpha=0.3)
+    ax1.grid(axis="x", visible=False)
 
     leaky = agg[(agg["data"] == "augmented") & (agg["splitter"] == "kfold")].set_index("model").reindex(models)
-    ax2.bar(x - 0.2, leaky["cv_accuracy_seen"], 0.4, label="mirror image was in training fold")
-    ax2.bar(x + 0.2, leaky["cv_accuracy_unseen"], 0.4, label="mirror image was not")
+    ax2.bar(x - 0.2, leaky["cv_accuracy_seen"], 0.37, color="#ec4647", hatch="//", edgecolor="white",
+            linewidth=0.5, label="its mirror image was in the training fold")
+    ax2.bar(x + 0.2, leaky["cv_accuracy_unseen"], 0.37, color="#9a9a9a", label="it was not")
     lo = float(np.nanmin(leaky[["cv_accuracy_seen", "cv_accuracy_unseen"]].to_numpy()))
     ax2.set_ylim(max(0.0, lo - 0.05), 1.0)
-    ax2.set_xticks(x, [m.replace("_", "\n") for m in models], fontsize=8)
+    ax2.set_xticks(x, ticks, fontsize=8)
     ax2.set_ylabel("validation accuracy")
-    ax2.set_title("Leaky protocol: seen vs unseen mirror")
+    ax2.set_title("Leaky protocol: was the mirror image seen?", fontsize=11)
     ax2.legend(fontsize=7)
-    ax2.grid(axis="y", alpha=0.3)
+    ax2.grid(axis="x", visible=False)
     fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def main() -> None:

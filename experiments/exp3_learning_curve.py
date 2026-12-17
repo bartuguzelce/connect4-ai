@@ -45,7 +45,7 @@ from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from c4 import config, data, features
+from c4 import config, data, features, plotting
 from c4.mlp import GroupedEarlyStoppingMLP
 
 TEST_SIZE = data.FINAL_TEST_GROUPS  # mirror GROUPS in the test set (214,876 positions)
@@ -74,25 +74,25 @@ def scores(model, X: np.ndarray, y: np.ndarray) -> tuple[float, float]:
 
 
 def draw(table: pd.DataFrame, path: Path) -> None:
-    """Draft F3: test ROC-AUC (solid) and training ROC-AUC (dashed) vs training size."""
+    """F3: test ROC-AUC (solid, error bar = SD over repeats) and training ROC-AUC (dashed) vs training size."""
+    plotting.apply_style()
     agg = table.groupby(["model", "n_train"]).agg(
         test=("test_roc_auc", "mean"), test_sd=("test_roc_auc", "std"), train=("train_roc_auc", "mean")
     ).reset_index()
     fig, ax = plt.subplots(figsize=(7, 4.2))
     for name, g in agg.groupby("model"):
-        line = ax.errorbar(g.n_train, g.test, yerr=g.test_sd.fillna(0), marker="o", capsize=3, label=f"{name} (test)")
-        ax.plot(g.n_train, g.train, linestyle="--", color=line[0].get_color(), alpha=0.7, label=f"{name} (train)")
+        c = plotting.color(name)
+        ax.errorbar(g.n_train, g.test, yerr=g.test_sd.fillna(0), marker="o", capsize=3, color=c,
+                    label=f"{plotting.label(name)}: test")
+        ax.plot(g.n_train, g.train, linestyle="--", color=c, alpha=0.6, label=f"{plotting.label(name)}: training")
     ax.set_xscale("log")
     ax.set_xlabel("training positions (log scale)")
     ax.set_ylabel("ROC-AUC")
     n_test = int(table["n_test"].iloc[0])
     ax.set_title(f"E3: learning curves (fixed mirror-grouped test set, {n_test:,} positions)")
-    ax.grid(alpha=0.3)
     ax.legend(fontsize=8, ncol=2)
     fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def main() -> None:

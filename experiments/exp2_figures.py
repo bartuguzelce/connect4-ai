@@ -4,7 +4,7 @@
   F-CM  results/figures/f_cm_confusion.png confusion matrix of the best model on the test set
   F-ERR results/figures/f2_errors.png      where the best model is wrong (error analysis, W7)
 
-Final style comes from plotting.py (Deniz) on 18 Dec; the numbers will not change.
+Shared style and colours: c4.plotting (one fixed colour per model across all figures).
 
 Run:  python experiments/exp2_figures.py
 """
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from c4 import config
+from c4 import config, plotting
 
 NICE = {
     "dummy": "Dummy (majority)",
@@ -37,9 +37,7 @@ NICE = {
 
 
 def save(fig, name: str) -> None:
-    config.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(config.FIGURES_DIR / name, dpi=config.FIGURE_DPI, bbox_inches="tight")
-    plt.close(fig)
+    plotting.save_figure(fig, name)
 
 
 def f2_table(models: pd.DataFrame) -> None:
@@ -85,6 +83,7 @@ def f_cm(cm: pd.DataFrame) -> None:
     m = cm[["pred_loss", "pred_win"]].to_numpy()
     share = m / m.sum(axis=1, keepdims=True)
     fig, ax = plt.subplots(figsize=(4.6, 4))
+    ax.grid(False)
     ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
     for i in range(2):
         for j in range(2):
@@ -100,28 +99,30 @@ def f2_errors(err: pd.DataFrame) -> None:
     """F-ERR: test error rate of the best model by label margin, game phase and tactical type."""
     model = err["model"].iloc[0]
     panels = [
-        ("label_margin", "label margin |score|", "how sure is the label?"),
-        ("phase", "game phase (ply)", "when in the game?"),
-        ("mover_has_immediate_win", "side to move can win now", "tactical position?"),
+        ("label_margin", "label margin |score|", "How sure is the label?"),
+        ("phase", "game phase (ply)", "When in the game?"),
+        ("mover_has_immediate_win", "side to move can win now", "Tactical position?"),
     ]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
     for ax, (by, xlabel, title) in zip(axes, panels):
         g = err[err["by"] == by]
-        ax.bar(range(len(g)), g["error_rate"] * 100, color="#4c78a8")
+        ax.bar(range(len(g)), g["error_rate"] * 100, color=plotting.color(model), width=0.7)
         for k, (rate, n) in enumerate(zip(g["error_rate"], g["n"])):
             ax.text(k, rate * 100 + 0.8, f"{rate:.1%}\nn={n:,}", ha="center", fontsize=7)
-        ax.set_xticks(range(len(g)), g["group"].astype(str), fontsize=8)
+        names = g["group"].astype(str).replace({"False": "no", "True": "yes"})
+        ax.set_xticks(range(len(g)), names, fontsize=8)
         ax.set_xlabel(xlabel)
         ax.set_title(title, fontsize=10)
-        ax.grid(axis="y", alpha=0.3)
+        ax.grid(axis="x", visible=False)
     axes[0].set_ylabel("test error rate (%)")
     axes[0].set_ylim(0, max(err["error_rate"]) * 100 * 1.25)
-    fig.suptitle(f"Where is the {NICE.get(model, model)} wrong? (E2 test set)", fontsize=11)
+    fig.suptitle(f"Where is the {plotting.label(model)} wrong? (E2 test set)", fontsize=12)
     fig.tight_layout()
     save(fig, "f2_errors.png")
 
 
 def main() -> None:
+    plotting.apply_style()
     r = config.RESULTS_DIR
     f2_table(pd.read_csv(r / "e2_models.csv"))
     f_cm(pd.read_csv(r / "e2_confusion.csv", index_col=0))

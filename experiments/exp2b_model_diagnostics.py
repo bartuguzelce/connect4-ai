@@ -48,7 +48,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, confusion_matrix, f1_score, log_loss, roc_auc_score
 
-from c4 import config, data, features
+from c4 import config, data, features, plotting
 
 MODELS = ["naive_bayes", "logistic_regression", "hist_gradient_boosting", "mlp"]
 NICE = {"naive_bayes": "Naive Bayes", "logistic_regression": "Logistic Regression",
@@ -134,34 +134,32 @@ def importance_groups() -> dict[str, list[int]]:
 
 # --- Figures ------------------------------------------------------------------
 def draw_calibration(cal: pd.DataFrame, metrics: pd.DataFrame, path: Path) -> None:
+    plotting.apply_style()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"width_ratios": [3, 2]})
-    ax1.plot([0, 1], [0, 1], color="gray", ls="--", lw=1, label="perfect calibration")
+    ax1.plot([0, 1], [0, 1], color="#555555", ls="--", lw=1, label="perfect calibration")
     for name in MODELS:
         g = cal[(cal["model"] == name) & (cal["n"] > 0)]
         m = metrics.set_index("model").loc[name]
-        ax1.plot(g["mean_predicted"], g["observed_win_share"], marker="o", ms=4,
-                 label=f"{NICE[name]} (Brier {m.brier:.3f}, ECE {m.ece:.3f})")
+        ax1.plot(g["mean_predicted"], g["observed_win_share"], marker="o", ms=4, color=plotting.color(name),
+                 label=f"{plotting.label(name)} (Brier {m.brier:.3f}, ECE {m.ece:.3f})")
     ax1.set_xlabel("mean predicted P(win) in bin")
     ax1.set_ylabel("observed share of wins in bin")
-    ax1.set_title("Reliability diagram (final models, test set)")
+    ax1.set_title("Reliability diagram (final models, test set)", fontsize=11)
     ax1.legend(fontsize=7)
-    ax1.grid(alpha=0.3)
     for name in MODELS:
         g = cal[cal["model"] == name]
         ax2.plot((g["bin_low"] + g["bin_high"]) / 2, g["n"] / g["n"].sum() * 100, marker="o", ms=3,
-                 label=NICE[name])
+                 color=plotting.color(name), label=plotting.label(name))
     ax2.set_xlabel("predicted P(win) (bin centre)")
     ax2.set_ylabel("share of test positions (%)")
-    ax2.set_title("How confident are the predictions?")
+    ax2.set_title("How confident are the predictions?", fontsize=11)
     ax2.legend(fontsize=7)
-    ax2.grid(alpha=0.3)
     fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def draw_importance(imp: pd.DataFrame, path: Path) -> None:
+    plotting.apply_style()
     perm = imp[imp["method"] == "permutation_auc_drop"]
     tree = imp[imp["method"] == "impurity_decision_tree"].sort_values("importance_mean")
     order = (perm[perm["model"] == "mlp"].sort_values("importance_mean")["feature"]).tolist()
@@ -170,21 +168,22 @@ def draw_importance(imp: pd.DataFrame, path: Path) -> None:
     h = 0.8 / len(MODELS)
     for k, name in enumerate(MODELS):
         g = perm[perm["model"] == name].set_index("feature").reindex(order)
-        ax1.barh(y + (k - 1.5) * h, g["importance_mean"], h, xerr=g["importance_sd"], label=NICE[name])
+        ax1.barh(y + (k - 1.5) * h, g["importance_mean"], h * 0.9, xerr=g["importance_sd"],
+                 color=plotting.color(name), label=plotting.label(name))
     ax1.set_yticks(y, order, fontsize=8)
     ax1.set_xlabel("drop in test ROC-AUC when shuffled")
-    ax1.set_title("Permutation importance (final models)")
-    ax1.legend(fontsize=7)
-    ax1.grid(axis="x", alpha=0.3)
+    ax1.set_title("Permutation importance (final models)", fontsize=11)
+    handles, labels = ax1.get_legend_handles_labels()
+    ax1.legend(handles[::-1], labels[::-1], fontsize=7)  # same top-to-bottom order as the bars
+    ax1.grid(axis="y", visible=False)
     top = tree.tail(12)
-    ax2.barh(range(len(top)), top["importance_mean"], color="#4c78a8")
+    ax2.barh(range(len(top)), top["importance_mean"], 0.7, color=plotting.color("decision_tree"))
     ax2.set_yticks(range(len(top)), top["feature"], fontsize=8)
     ax2.set_xlabel("share of Gini impurity reduction")
-    ax2.set_title("Impurity importance (E2 decision tree, top 12)")
-    ax2.grid(axis="x", alpha=0.3)
+    ax2.set_title("Impurity importance (E2 decision tree, top 12)", fontsize=11)
+    ax2.grid(axis="y", visible=False)
     fig.tight_layout()
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def main() -> None:

@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Rectangle
 
-from c4 import config, data
+from c4 import config, data, plotting
 
 COLORS = {0: "white", 1: "#d62728", 2: "#f2c80f"}  # empty, first player (red), second (yellow)
 
@@ -44,6 +44,7 @@ def draw_board(ax, board: np.ndarray, title: str) -> None:
     ax.set_yticks([])
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
+    ax.grid(False)
     ax.set_title(title, fontsize=10)
 
 
@@ -70,20 +71,18 @@ def pick_pair(seed: int) -> tuple[np.ndarray, np.ndarray, float, float]:
 
 
 def main() -> None:
+    plotting.apply_style()
     board, mirror, s1, s2 = pick_pair(config.SEED)
     assert np.array_equal(board[:, ::-1], mirror)
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6))
     draw_board(axes[0], board, f"position A\nscore in the data: {s1:+.3f}")
     draw_board(axes[1], mirror, f"position B = mirror image of A\nscore in the data: {s2:+.3f}")
-    fig.suptitle("A mirror pair from the 10M evaluated set: same value, so always in the same split",
-                 fontsize=10)
+    fig.suptitle("A mirror pair from the 10M evaluated set: same game value, so always in the same split",
+                 fontsize=11)
     fig.text(0.5, 0.01, "red = first player, yellow = second player; scores are from the first player's view",
              ha="center", fontsize=8, color="#555555")
     fig.tight_layout(rect=(0, 0.07, 1, 0.95))
-    path = config.FIGURES_DIR / "f_data_mirror_pair.png"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    path = plotting.save_figure(fig, "f_data_mirror_pair.png")
     print(f"scores {s1:+.4f} / {s2:+.4f} (difference {abs(s1 - s2):.4f}) -> {path}")
 
 

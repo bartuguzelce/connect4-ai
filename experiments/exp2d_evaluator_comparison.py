@@ -43,7 +43,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from c4 import config, data
+from c4 import config, data, plotting
 from c4.eval.fuzzy import mamdani, sugeno
 from c4.eval.heuristic import heuristic
 from c4.eval.learned import LearnedEval
@@ -107,32 +107,35 @@ def opening_values(f) -> list[float]:
 
 
 def draw_scatter(table: pd.DataFrame, path: Path) -> None:
-    colors = {"hand-crafted": "#e45756", "fuzzy": "#f58518", "learned": "#4c78a8"}
+    """Colour = the evaluator (same colour as in every other figure); marker shape = its family."""
+    plotting.apply_style()
+    markers = {"hand-crafted": "s", "fuzzy": "^", "learned": "o"}
     fig, ax = plt.subplots(figsize=(7.5, 4.6))
     for _, r in table.iterrows():
-        ax.scatter(r.call_us, r.roc_auc, s=60, color=colors[r.family],
-                   marker="o" if r.evaluator != "mlp_no_mirror_average" else "x")
-        left = r.evaluator == "mlp_no_mirror_average"  # sits next to the MLP: label on the left
+        raw = r.evaluator == "mlp_no_mirror_average"
+        c = plotting.color("mlp" if raw else r.evaluator)
+        ax.scatter(r.call_us, r.roc_auc, s=70, marker=markers[r.family], zorder=3,
+                   facecolors="none" if raw else c, edgecolors=c, linewidths=1.8 if raw else 1.2)
         ax.annotate(NICE[r.evaluator], (r.call_us, r.roc_auc), textcoords="offset points",
-                    xytext=(-6, -10) if left else (6, -3), ha="right" if left else "left", fontsize=8)
-    for fam, col in colors.items():
-        ax.scatter([], [], color=col, label=fam)
+                    xytext=(-7, -11) if raw else (7, -3), ha="right" if raw else "left", fontsize=8)
+    for fam, m in markers.items():
+        ax.scatter([], [], marker=m, color="#555555", label=fam)
     ax.set_xscale("log")
     ax.set_xlabel("time of one evaluation (µs, log scale)")
     ax.set_ylabel("ROC-AUC on the final test set")
-    ax.set_title("Every evaluator on one yardstick: ranking quality vs. cost", fontsize=10)
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.set_title("Every evaluator on one yardstick: ranking quality vs. cost", fontsize=11)
+    ax.legend(fontsize=8, loc="lower right", title="family", title_fontsize=8)
     fig.tight_layout()
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def draw_opening(opening: pd.DataFrame, path: Path) -> None:
+    plotting.apply_style()
     pivot = opening.pivot(index="evaluator", columns="first_move_column", values="value_for_player1")
     pivot = pivot.reindex([e for e in NICE if e in pivot.index])
     fig, ax = plt.subplots(figsize=(7.5, 4.2))
-    im = ax.imshow(pivot.to_numpy(), cmap="RdBu", vmin=-1, vmax=1, aspect="auto")
+    ax.grid(False)
+    im = ax.imshow(pivot.to_numpy(), cmap="RdBu", vmin=-1, vmax=1, aspect="auto")  # diverging, white at 0
     for i in range(pivot.shape[0]):
         for j in range(pivot.shape[1]):
             v = pivot.iat[i, j]
@@ -140,11 +143,12 @@ def draw_opening(opening: pd.DataFrame, path: Path) -> None:
                     color="white" if abs(v) > 0.6 else "black")
     ax.set_xticks(range(7), [f"col {c}" for c in range(7)], fontsize=8)
     ax.set_yticks(range(pivot.shape[0]), [NICE[e] for e in pivot.index], fontsize=8)
-    ax.set_title("Value for player 1 after its first move (theory: centre wins, cols 2/4 draw)", fontsize=9)
+    for side in ("top", "right", "left", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.set_title("Value for player 1 after its first move (theory: centre wins, cols 2/4 draw)", fontsize=10)
     fig.colorbar(im, ax=ax, fraction=0.03)
     fig.tight_layout()
-    fig.savefig(path, dpi=config.FIGURE_DPI)
-    plt.close(fig)
+    plotting.save_figure(fig, path.name)
 
 
 def main() -> None:
