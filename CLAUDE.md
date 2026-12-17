@@ -196,6 +196,7 @@ def iterative_deepening(board, mark, eval_fn, time_limit_s: float, max_depth: in
 - Hamle sıralaması: merkezden dışa `[3, 2, 4, 1, 5, 0, 6]`; ID'de önceki iterasyonun en iyi hamlesi önce.
 - `nodes` sayacı **zorunlu** (Deney 1).
 - Opsiyonel: transposition table (`canonical_key` ile) — zaman kalırsa.
+- ✅ **eval_fn çağrı kuralı (17 Ara, Ataberk): (a) minimax stili.** Yapraklarda `eval_fn(board, root_mark)` çağrılır: `mark` **her zaman kökteki (hamle arayan) oyuncu**, yapraktaki sıra kimde olursa olsun. Skorlar hep kök oyuncunun açısından; MAX düğümü = sıra kök oyuncuda, MIN düğümü = sıra rakipte. İşaret çevirme (negamax) yok, bu yüzden eval'ın sıfır toplamlı olması (`f(b, 1) = −f(b, 2)`) **gerekmez** (Deniz'in heuristiği değil). Terminal skorlarda `ply` = kökten itibaren oynanan hamle sayısı. `LearnedEval` bu kurala zaten uyuyor (sıradaki oyuncu ≠ `mark` ise işareti çeviriyor).
 
 ### 6.4 Ajanlar (`agents.py`)
 ```python
@@ -396,3 +397,4 @@ Ortak format (üç dosyada da elle değil, kodla doğrulandı):
 - 2026-12-07 — Bartu — Repo iskeleti kuruldu (Ataberk'in §10 işi; ona haber verildi mi kontrol et): `git init`, `requirements.txt` (sürümler sabit, Py 3.11, + `kaggle` CLI), `.gitignore`, `pyproject.toml` (`pip install -e .`, pytest `pythonpath=src`), `config.py`, README, `tests/test_config.py` (3 test geçiyor). ConnectX ortamı random vs negamax ile doğrulandı. Henüz commit yok. Sıradaki: Kaggle token → veri indir → 1M formatını §12'ye yaz.
 - 2026-12-07 — Bartu — İskelet `main`'e commit'lendi ve private GitHub reposuna gönderildi; çalışma dalı `bartu/ml-models`. Üç veri dosyası indirildi, format ve skor perspektifi çözüldü (§12.1). Sıradaki: veri seçimi kararı (scored vs evaluated, asıl UCI) → `data.py`.
 - 2026-12-07 — Bartu — 10M evaluated seçildi (§12), PR #1 açıldı. Ataberk ve Deniz için Türkçe ekip rehberi hazırlandı (Claude Docs: https://claude.ai/artifact/LTcxRbYJyjqRXpTYkPA5M7). Sıradaki: hedef değişken (τ) kararı → `data.py`.
+- 2026-12-17 — Ataberk — Dal `ataberk/search` açıldı (Windows, uv + Py 3.11; main'de 26 test geçiyor, 3'ü 10M veri yok diye atlanıyor; ConnectX random vs negamax çalışıyor, `actTimeout=2`). eval_fn kuralı (a) minimax stili seçildi (§6.3). Testler önce yazıldı: `tests/test_board.py`, `test_search.py`, `test_agents.py`, `conftest.py` (şimdilik kırmızı). Sıradaki: `board.py` → `search.py` → `agents.py`, sonra E1.
