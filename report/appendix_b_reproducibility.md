@@ -1,7 +1,7 @@
 # Appendix B. Reproducibility
 
 <!-- Author: Bartu. Structure follows the reproducibility record of the Week 14 lecture
-     (data → training and testing → evaluation). E1, E5 and E6 rows are filled in by Ataberk / Deniz. -->
+     (data → training and testing → evaluation). E5 and E6 rows are filled in by Deniz. -->
 
 All code, results and figures are in the GitHub repository `bartuguzelce/connect4-ai` (private; access on request). Every experiment is one command that writes a CSV to `results/` and a figure to `results/figures/`; every number in the report comes from one of these CSVs. Trained models are published as GitHub releases rather than committed to the repository.
 
@@ -45,7 +45,8 @@ python -m c4.data                                                    # CSV -> .n
 | Evaluator comparison (E2d) | `python experiments/exp2d_evaluator_comparison.py` | `e2d_evaluators.csv`, `e2d_opening.csv`, `f2d_*.png` (`e2d_evaluators_fuzzy_v1.csv` keeps the run with the first fuzzy version, before PR #6) | 1 min |
 | Curves and cost (E2c) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
 | Figures (redraw only) | `python experiments/make_figures.py --with-data` (all data and model figures from the CSVs, shared style of `c4.plotting`) | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
-| Search efficiency (E1) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv` | *(Ataberk)* |
+| Search efficiency (E1) | `python experiments/exp1_search_nodes.py` (`--plot-only` redraws F1 from the CSV) | `e1_nodes.csv`, `e1_summary.csv`, `f1_search_nodes.png` | 2 min (node counts identical on two machines; times differ) |
+| Tournament smoke test | `python experiments/exp5_smoke.py` | `e5_smoke_games.csv`, `e5_smoke_moves.csv` (24 games, heuristic and fuzzy at depth 4) | 2 s |
 | Tournament (E5) | `python experiments/exp5_tournament.py` | `e5_tournament.csv` | *(Deniz)* |
 | Speed vs. strength (E6) | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv` | *(Deniz)* |
 
