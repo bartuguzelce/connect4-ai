@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import GroupShuffleSplit
 
 from c4 import config
 
@@ -36,9 +37,19 @@ EVALUATED_CACHE: Path = config.PROCESSED_DIR / "evaluated"
 POS_COLS: list[str] = [f"pos_{i:02d}" for i in range(1, config.ROWS * config.COLS + 1)]
 
 # --- Target classes -----------------------------------------------------------
-# Order used by every classifier; LearnedEval reads P(win) - P(loss) from it.
+# Decision (CLAUDE.md §12, 7 Dec): BINARY target. win = score > 0 for the side to move.
+# LearnedEval returns P(win) - P(loss) = 2 * P(win) - 1.
+BIN_LOSS, BIN_WIN = 0, 1
+BINARY_CLASSES: tuple[int, ...] = (BIN_LOSS, BIN_WIN)
+
+# Optional 3-class variant (option A, only for extra analysis).
 LOSS, DRAW, WIN = -1, 0, 1
 CLASSES: tuple[int, ...] = (LOSS, DRAW, WIN)
+
+
+def binary_target(score_for_mover: np.ndarray) -> np.ndarray:
+    """Main target: 1 (win) if the score from the side to move's view is > 0, else 0 (loss)."""
+    return (np.asarray(score_for_mover) > 0).astype(np.int8)
 
 
 @dataclass
@@ -118,6 +129,48 @@ def mirror_group_ids(boards: np.ndarray) -> np.ndarray:
     _, ids = np.unique(as_void, return_inverse=True)
     return ids.astype(np.int64)
 
+
+
+def mirror_augment(boards: np.ndarray, *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Data augmentation by left-right symmetry (used by E4).
+
+    A mirrored position has the same value for the side to move, so every non-symmetric board
+    gets a mirrored copy with the SAME label. Symmetric boards are not copied (the copy would be
+    an exact duplicate), and exact duplicates that appear anyway (e.g. both a position and its
+    mirror were already sampled) are dropped, keeping the first occurrence.
+
+    Returns (boards, *arrays, is_copy): the extra arrays (labels, ...) are copied along with
+    their boards; is_copy marks the added mirror images.
+    """
+    boards = np.asarray(boards)
+    mirrored = np.ascontiguousarray(boards[:, :, ::-1])
+    asym = ~(boards == mirrored).all(axis=(1, 2))
+    out_boards = np.concatenate([boards, mirrored[asym]])
+    out_arrays = [np.concatenate([np.asarray(a), np.asarray(a)[asym]]) for a in arrays]
+    is_copy = np.r_[np.zeros(len(boards), bool), np.ones(int(asym.sum()), bool)]
+
+    flat = np.ascontiguousarray(out_boards).reshape(len(out_boards), -1)
+    _, first = np.unique(flat.view(np.dtype((np.void, flat.shape[1]))).ravel(), return_index=True)
+    keep = np.sort(first)
+    return (out_boards[keep], *[a[keep] for a in out_arrays], is_copy[keep])
+
+
+# --- The project's single untouched test set ----------------------------------
+FINAL_TEST_GROUPS = 200_000  # mirror GROUPS (= 214,876 positions of the 9M non-terminal ones)
+
+
+def final_split(groups: np.ndarray, test_groups: int = FINAL_TEST_GROUPS,
+                seed: int = config.SEED) -> tuple[np.ndarray, np.ndarray]:
+    """(pool, test) indices into ALL non-terminal positions of load_evaluated(), split by mirror group.
+
+    This is the one test set the final models and E3 are scored on. It is fixed BEFORE any model
+    selection: every experiment that tunes or compares hyperparameters (E2, the validation
+    curves of E2c) samples only from `pool`, so neither a test position nor its mirror image can
+    influence a hyperparameter choice (W7: the test set is used once, at the end).
+    `groups` must be data.mirror_group_ids(load_evaluated().boards).
+    """
+    split = GroupShuffleSplit(n_splits=1, test_size=test_groups, random_state=seed)
+    return next(split.split(np.zeros(len(groups)), groups=groups))
 
 # --- Loading ------------------------------------------------------------------
 def load_csv(path: Path | str, nrows: int | None = None) -> PositionSet:

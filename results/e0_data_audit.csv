@@ -1,0 +1,51 @@
+dataset,check,value,note
+tbrewer_c4_game_database,rows,376640.0,
+tbrewer_c4_game_database,distinct_score_values,4.0,
+tbrewer_c4_game_database,duplicate_board_share,0.0,1 - unique boards / rows
+tbrewer_c4_game_database,floating_piece_share_top_left_reading,0.0,pos_01 = top-left (our reading)
+tbrewer_c4_game_database,floating_piece_share_bottom_left_reading,0.9608697960917587,pos_01 = bottom-left
+tbrewer_c4_game_database,first_player_moves_first_share,0.7436703483432455,"count(+1) - count(-1) in {0, 1}"
+tbrewer_c4_game_database,has_four_share,0.9647727272727272,board already contains a four in a row
+tbrewer_c4_game_database,score_sign_matches_winner_share,0.9965599991193598,on boards with exactly one four: + = first player
+tbrewer_c4_game_database,one_move_win_positions,0.0,"non-terminal, side to move can win now"
+tbrewer_c4_game_database,one_move_win_share,0.0,of boards without a four
+scored_1M,rows,999999.0,
+scored_1M,distinct_score_values,179.0,
+scored_1M,duplicate_board_share,0.26417526417526416,1 - unique boards / rows
+scored_1M,floating_piece_share_top_left_reading,0.0,pos_01 = top-left (our reading)
+scored_1M,floating_piece_share_bottom_left_reading,0.998981998981999,pos_01 = bottom-left
+scored_1M,first_player_moves_first_share,1.0,"count(+1) - count(-1) in {0, 1}"
+scored_1M,has_four_share,0.29921829921829923,board already contains a four in a row
+scored_1M,score_sign_matches_winner_share,1.0,on boards with exactly one four: + = first player
+scored_1M,one_move_win_positions,166770.0,"non-terminal, side to move can win now"
+scored_1M,one_move_win_share,0.23797734242224033,of boards without a four
+scored_1M,one_move_win_mean_score_mover1,0.3206629455089569,raw score (first player's view)
+scored_1M,one_move_win_label_wrong_share_mover1,0.09935171525339206,label says the mover does not win
+scored_1M,one_move_win_mean_score_mover2,-0.2471308559179306,raw score (first player's view)
+scored_1M,one_move_win_label_wrong_share_mover2,0.16733790912700663,label says the mover does not win
+evaluated_10M,rows,9999999.0,
+evaluated_10M,distinct_score_values,20001.0,
+evaluated_10M,duplicate_board_share,0.0,1 - unique boards / rows
+evaluated_10M,floating_piece_share_top_left_reading,0.0,pos_01 = top-left (our reading)
+evaluated_10M,floating_piece_share_bottom_left_reading,0.99963159996316,pos_01 = bottom-left
+evaluated_10M,first_player_moves_first_share,1.0,"count(+1) - count(-1) in {0, 1}"
+evaluated_10M,has_four_share,0.099736109973611,board already contains a four in a row
+evaluated_10M,score_sign_matches_winner_share,1.0,on boards with exactly one four: + = first player
+evaluated_10M,one_move_win_positions,3691932.0,"non-terminal, side to move can win now"
+evaluated_10M,one_move_win_share,0.4100944634228323,of boards without a four
+evaluated_10M,one_move_win_mean_score_mover1,0.9714599847793579,raw score (first player's view)
+evaluated_10M,one_move_win_label_wrong_share_mover1,7.012740470327712e-05,label says the mover does not win
+evaluated_10M,one_move_win_mean_score_mover2,-0.9735850095748901,raw score (first player's view)
+evaluated_10M,one_move_win_label_wrong_share_mover2,5.4587575867732505e-05,label says the mover does not win
+evaluated_10M_non_terminal,rows,8999999.0,
+evaluated_10M_non_terminal,score_abs_gt_0.9_share,0.5455992828443648,
+evaluated_10M_non_terminal,score_exactly_0_share,2.8333336481481832e-05,
+evaluated_10M_non_terminal,score_abs_le_0.1_share,0.05002745000305,
+evaluated_10M_non_terminal,binary_win_share,0.7238850804316757,win = score from side to move > 0 (base rate)
+evaluated_10M_non_terminal,mirror_groups,8380205.0,
+evaluated_10M_non_terminal,max_group_size,2.0,2 = a position and its mirror
+evaluated_10M_non_terminal,rows_in_mirror_pairs,1239588.0,
+evaluated_10M_non_terminal,rows_in_mirror_pairs_share,0.13773201530355725,
+evaluated_10M_non_terminal,mirror_pairs,619794.0,
+evaluated_10M_non_terminal,mirror_pair_mean_abs_score_diff,0.06923245638608932,an exact solver would give 0
+evaluated_10M_non_terminal,mirror_pair_sign_disagreement_share,0.044104976814877205,

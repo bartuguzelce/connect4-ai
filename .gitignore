@@ -25,3 +25,6 @@ kaggle.json
 .DS_Store
 .vscode/
 .idea/
+
+# Demo games exported as GIF (keep the one you need for the slides under another name)
+slides/demo_game_*.gif

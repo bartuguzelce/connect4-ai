@@ -24,10 +24,13 @@ pytest                            # should pass
 
 Datasets are **not** committed. They go into `data/raw/` (git-ignored).
 
-| Dataset | Source | Local folder |
-|---|---|---|
-| Connect-4 (UCI, 67,557 positions) | [Kaggle](https://www.kaggle.com/datasets/tbrewer/connect-4) / [UCI](https://archive.ics.uci.edu/dataset/26/connect+4) | `data/raw/uci/` |
-| 1 Million Scored Connect 4 Positions | [Kaggle](https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions) | `data/raw/1m/` |
+| Dataset | Source | Local folder | Use |
+|---|---|---|---|
+| 10M Connect 4 positions & evaluations (`C4_dataset_evaluated.csv`, 9,999,999 rows; also contains the noisier 1M `connect4_dataset_scored.csv`) | [Kaggle](https://www.kaggle.com/datasets/judbut/1-million-scored-connect-4-positions) | `data/raw/1m/` | **all training and testing** |
+| `tbrewer/connect-4` (finished games, not the UCI 8-ply set its page refers to) | [Kaggle](https://www.kaggle.com/datasets/tbrewer/connect-4) | `data/raw/uci/` | data audit only |
+
+SHA-256 of `C4_dataset_evaluated.csv` used for the report:
+`1f915840355033202622d5120210c74a2988d8d9256a7e5ecd2511360d1bac18`.
 
 Kaggle downloads need an API token: Kaggle → *Settings* → *API* → *Generate New Token*.
 Kaggle shows a token string (starts with `KGAT_`). Store it **once, in your own terminal**:
@@ -59,16 +62,75 @@ python -m c4.data
 Every experiment is a single command that writes a CSV to `results/` and a 300-dpi
 figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 
-| # | Question | Command | Output |
-|---|---|---|---|
-| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 |
-| E2 | Model comparison (mirror-grouped 5-fold CV) | `python experiments/exp2_train_models.py` | `e2_models.csv`, F2, F-CM |
-| E3 | Learning curve (does 1M data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 |
-| E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 |
-| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 |
-| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 |
+| # | Question | Command | Output | Time* |
+|---|---|---|---|---|
+| E0 | Data audit: format, label quality, mirror pairs | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` | 30 s |
+| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 | (Ataberk) |
+| E2 | Model comparison (mirror-grouped 5-fold CV on the training pool) | `python experiments/exp2_train_models.py` | `e2_models.csv`, `e2_confusion.csv`, `e2_errors.csv` | 25 min |
+| E3 | Learning curve (does more data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 | 1.5–2 h |
+| E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 | 6 min |
+| Final | Final models for the tournament (or download release `models-v3`, see below) | `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp` | `models/final_*.joblib`, `final_models.csv` | 1.5 h |
+| E2b | Final-model diagnostics: full metric set, calibration, feature importance | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
+| E2c | Validation curves, MLP training curve, model cost (`--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
+| E2d | Every evaluator (heuristic, fuzzy, learned) on one yardstick: test ROC-AUC, call time, opening moves | `python experiments/exp2d_evaluator_comparison.py` | `e2d_evaluators.csv`, `e2d_opening.csv`, `f2d_*.png` (`e2d_evaluators_fuzzy_v1.csv`: earlier run with the first fuzzy version) | 1 min |
+| Figures | Redraws every data and model figure from the CSVs (no training) with the shared style; `--with-data` adds the mirror-pair figure | `python experiments/make_figures.py --with-data` | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
+| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | (Deniz) |
+| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | (Deniz) |
 
-> Status: the experiment scripts are being written (target: all CSVs by 17 Dec 2026).
+\*Wall-clock time on an Apple M5 (10 cores, 16 GB). E2b, the E2c cost table and E5 need the final
+models. Full reproducibility record: `report/appendix_b_reproducibility.md`.
+
+### Trained models (needed for E5/E6)
+
+The final learned evaluation functions are not in git (`models/` is ignored). Download them
+from the GitHub release `models-v3` (repository collaborators only; `models-v1` / `models-v2` keep
+the earlier MLPs 256-128-64 / 512-256-128 for comparison):
+
+```bash
+gh release download models-v3 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"
+```
+
+| File | Model | Test ROC-AUC |
+|---|---|---|
+| `final_naive_bayes.joblib` | Gaussian Naive Bayes | 0.899 |
+| `final_logistic_regression.joblib` | Logistic Regression | 0.959 |
+| `final_hist_gradient_boosting.joblib` | HistGradientBoosting | 0.980 |
+| `final_mlp.joblib` | MLP (512-256-128-64), mirror-grouped early stopping | 0.994 |
+
+Use them with `LearnedEval("models/final_mlp.joblib")` (`src/c4/eval/learned.py`). They were
+saved with scikit-learn 1.9.1: use the pinned `requirements.txt`, other versions may fail to load them.
+To rebuild them instead (~1.5 h, mostly the MLP; needs the data cache):
+`python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp`.
+Test ROC-AUC values come from `results/final_models.csv`.
+
+## Demo: play against the AI
+
+```bash
+python demo/server.py            # then open http://127.0.0.1:8765
+```
+
+A local page (served only on 127.0.0.1, standard library only) with an alpha-beta search and a
+choice of evaluation function (MLP, gradient boosting, logistic regression, Naive Bayes,
+heuristic, fuzzy Mamdani / Sugeno):
+
+- **You vs AI** or **AI vs AI** (two evaluators play each other; start, pause or step);
+- **search budget:** fixed depth 1–7, or a fixed **time per move** (iterative deepening; the
+  reached depth is shown), the same for every AI, so speed and accuracy can be compared live;
+- the search score of every column, and a panel with **every evaluator's** static view of the
+  current position;
+- **Save game as GIF** writes the game to `slides/demo_game_<time>.gif` (git-ignored; rename the
+  one you keep for the slides);
+- **difficulty levels** (Easy: Naive Bayes, depth 2 · Medium: logistic regression, depth 4 ·
+  Hard: MLP, depth 6) and a **Hint** button (the AI's move for your side);
+- the eight engineered **features the learned models see**, with each one's permutation importance
+  from `results/e2b_importance.csv` for the selected model;
+- a **position code** (the columns played, e.g. `3324`) to copy a position or set one up;
+- an **evaluation graph**: every evaluator's static value of each position of the game so far
+  (the evaluators that are playing are shown; click a name to add or hide the others).
+
+The learned evaluators need the final models (`models-v3`, see above).
+The search in `demo/demo_search.py` is a **demo-only** stand-in until the team's engine
+(`src/c4/search.py`) is in the repository; no experiment uses it.
 
 ## 4. Repository layout
 
