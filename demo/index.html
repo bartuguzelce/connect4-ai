@@ -645,6 +645,11 @@ async function init() {
   for (const id of ["evaluator", "eval-red", "eval-yellow"]) $(id).onchange = () => { render(); resetGraphSeries(); updateEvals(); };
   $("evaluator").addEventListener("change", markCustom);
   $("side").onchange = newGame;
+  for (const opt of $("level").options) {   // a level whose model file is missing cannot be picked
+    const L = LEVELS[opt.value];
+    if (L && !(L[0] in names)) { opt.disabled = true; opt.text += " (model not downloaded)"; }
+  }
+  if ($("level").selectedOptions[0].disabled) $("level").value = "custom";
   setLevel();
   newGame();
 }

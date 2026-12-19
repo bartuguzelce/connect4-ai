@@ -58,10 +58,14 @@ def available() -> dict[str, str]:
 
 @lru_cache(maxsize=None)
 def evaluator(name: str):
+    """Load an evaluator only when it is asked for; a learned model needs its file in models/."""
     if name in HAND:
         return HAND[name][1]
     if name in LEARNED:
-        return LearnedEval(config.MODELS_DIR / f"final_{name}.joblib")
+        path = config.MODELS_DIR / f"final_{name}.joblib"
+        if not path.exists():
+            raise ValueError(f"{LEARNED[name]} is not available: download the models first (see README)")
+        return LearnedEval(path)
     raise ValueError(f"unknown evaluator {name}")
 
 
@@ -134,8 +138,8 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", 0))
             req = json.loads(self.rfile.read(length) or b"{}")
             board = parse_board(req.get("board", [[0] * config.COLS] * config.ROWS))
-            f = evaluator(req.get("evaluator", "mlp"))
             if self.path == "/api/move":
+                f = evaluator(req["evaluator"])  # loaded only where an evaluator is really used
                 mark = int(req["mark"])
                 if status(board) != "ongoing":
                     return self._json(400, {"error": "game is over"})
@@ -165,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = save_game_gif(req["moves"], {str(k): v for k, v in req.get("labels", {}).items()})
                 return self._json(200, {"path": str(path.relative_to(ROOT))})
             if self.path == "/api/evaluate":
+                f = evaluator(req["evaluator"])
                 mark = int(req["mark"])
                 st = status(board)
                 value = None if st != "ongoing" else float(f(board, mark))

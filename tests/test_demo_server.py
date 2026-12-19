@@ -52,3 +52,41 @@ def test_parse_board_rejects_bad_shapes_and_values():
 
 def test_features_endpoint_names():
     assert server.ENGINEERED[0] == "my_open2" and len(server.ENGINEERED) == 8
+
+
+@pytest.fixture
+def server_without_models(tmp_path, monkeypatch):
+    """A live demo server on a free port whose models folder is empty (no files downloaded)."""
+    import json
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+
+    monkeypatch.setattr(server.config, "MODELS_DIR", tmp_path)
+    server.evaluator.cache_clear()
+    httpd = HTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+    def post(path, body):
+        req = urllib.request.Request(f"http://127.0.0.1:{httpd.server_port}{path}", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as res:
+            return res.status, json.loads(res.read())
+
+    yield post
+    httpd.shutdown()
+    server.evaluator.cache_clear()
+
+
+def test_endpoints_work_without_model_files(server_without_models):
+    """Reported by Deniz on PR #2: without models, the game history must not try to load the MLP."""
+    post = server_without_models
+    board = [[0] * 7 for _ in range(6)]
+    assert set(server.available()) == {"heuristic", "mamdani", "sugeno"}
+    status, h = post("/api/history", {"moves": [{"col": 3, "mark": 1}], "mark": 1})
+    assert status == 200 and set(h["values"]) == {"heuristic", "mamdani", "sugeno"}
+    assert post("/api/evaluate_all", {"board": board, "mark": 1})[0] == 200
+    assert post("/api/features", {"board": board, "mark": 1, "evaluator": "heuristic"})[0] == 200
+    status, move = post("/api/move", {"board": board, "mark": 1, "evaluator": "heuristic", "depth": 2})
+    assert status == 200 and 0 <= move["col"] < 7
+    assert post("/api/evaluate", {"board": board, "mark": 1, "evaluator": "sugeno"})[0] == 200
