@@ -116,11 +116,15 @@ def draw_scatter(table: pd.DataFrame, path: Path) -> None:
         c = plotting.color("mlp" if raw else r.evaluator)
         ax.scatter(r.call_us, r.roc_auc, s=70, marker=markers[r.family], zorder=3,
                    facecolors="none" if raw else c, edgecolors=c, linewidths=1.8 if raw else 1.2)
+        # Labels go right of the point, except where two points sit close together.
+        offset, ha = {"mlp_no_mirror_average": ((-7, -11), "right"), "sugeno": ((-8, -3), "right")}.get(
+            r.evaluator, ((7, -3), "left"))
         ax.annotate(NICE[r.evaluator], (r.call_us, r.roc_auc), textcoords="offset points",
-                    xytext=(-7, -11) if raw else (7, -3), ha="right" if raw else "left", fontsize=8)
+                    xytext=offset, ha=ha, fontsize=8)
     for fam, m in markers.items():
         ax.scatter([], [], marker=m, color="#555555", label=fam)
     ax.set_xscale("log")
+    ax.set_xlim(left=table["call_us"].min() / 2)  # room for the label left of the fuzzy points
     ax.set_xlabel("time of one evaluation (µs, log scale)")
     ax.set_ylabel("ROC-AUC on the final test set")
     ax.set_title("Every evaluator on one yardstick: ranking quality vs. cost", fontsize=11)

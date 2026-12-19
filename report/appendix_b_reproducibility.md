@@ -42,7 +42,7 @@ python -m c4.data                                                    # CSV -> .n
 | Leakage (E4) | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, `f4_leakage.png` | 6 min |
 | Final models | `python experiments/train_final_models.py --models naive_bayes logistic_regression hist_gradient_boosting mlp` | `models/final_*.joblib`, `final_models.csv` | 1.5 h |
 | Diagnostics (E2b) | `python experiments/exp2b_model_diagnostics.py` | `e2b_*.csv`, `f2b_*.png` | 1 min |
-| Evaluator comparison (E2d) | `python experiments/exp2d_evaluator_comparison.py` | `e2d_*.csv`, `f2d_*.png` | 1 min |
+| Evaluator comparison (E2d) | `python experiments/exp2d_evaluator_comparison.py` | `e2d_evaluators.csv`, `e2d_opening.csv`, `f2d_*.png` (`e2d_evaluators_fuzzy_v1.csv` keeps the run with the first fuzzy version, before PR #6) | 1 min |
 | Curves and cost (E2c) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
 | Figures (redraw only) | `python experiments/make_figures.py --with-data` (all data and model figures from the CSVs, shared style of `c4.plotting`) | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
 | Search efficiency (E1) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv` | *(Ataberk)* |
