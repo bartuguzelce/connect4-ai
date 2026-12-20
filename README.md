@@ -65,7 +65,7 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | # | Question | Command | Output | Time* |
 |---|---|---|---|---|
 | E0 | Data audit: format, label quality, mirror pairs | `python experiments/exp0_data_audit.py` | `e0_data_audit.csv` | 30 s |
-| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` | `e1_nodes.csv`, F1 | (Ataberk) |
+| E1 | Search efficiency (minimax vs. alpha-beta vs. ordering) | `python experiments/exp1_search_nodes.py` (`--plot-only` redraws F1 from the CSV) | `e1_nodes.csv`, `e1_summary.csv`, F1 | 2 min |
 | E2 | Model comparison (mirror-grouped 5-fold CV on the training pool) | `python experiments/exp2_train_models.py` | `e2_models.csv`, `e2_confusion.csv`, `e2_errors.csv` | 25 min |
 | E3 | Learning curve (does more data help?) | `python experiments/exp3_learning_curve.py` | `e3_learning_curve.csv`, F3 | 1.5–2 h |
 | E4 | Leakage from mirror augmentation | `python experiments/exp4_leakage.py` | `e4_leakage.csv`, F4 | 6 min |
@@ -74,8 +74,10 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | E2c | Validation curves, MLP training curve, model cost (`--skip-curves`: seconds) | `python experiments/exp2c_curves_and_cost.py` | `e2c_*.csv`, `f2c_*.png` | 8 min |
 | E2d | Every evaluator (heuristic, fuzzy, learned) on one yardstick: test ROC-AUC, call time, opening moves | `python experiments/exp2d_evaluator_comparison.py` | `e2d_evaluators.csv`, `e2d_opening.csv`, `f2d_*.png` (`e2d_evaluators_fuzzy_v1.csv`: earlier run with the first fuzzy version) | 1 min |
 | Figures | Redraws every data and model figure from the CSVs (no training) with the shared style; `--with-data` adds the mirror-pair figure | `python experiments/make_figures.py --with-data` | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
-| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | (Deniz) |
-| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | (Deniz) |
+| Fuzzy figure | Open-three membership functions of both fuzzy evaluators | `python experiments/plot_fuzzy_memberships.py` | `fuzzy_threat_memberships.png` | 2 s |
+| E5 smoke | Small equal-depth tournament (heuristic, Mamdani, Sugeno at depth 4, 24 games) | `python experiments/exp5_smoke.py` | `e5_smoke_games.csv`, `e5_smoke_moves.csv` | 2 s |
+| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | *in progress (Deniz)* |
+| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | *in progress (Deniz)* |
 
 \*Wall-clock time on an Apple M5 (10 cores, 16 GB). E2b, the E2c cost table and E5 need the final
 models. Full reproducibility record: `report/appendix_b_reproducibility.md`.
@@ -129,15 +131,16 @@ heuristic, fuzzy Mamdani / Sugeno):
   (the evaluators that are playing are shown; click a name to add or hide the others).
 
 The learned evaluators need the final models (`models-v3`, see above).
-The search in `demo/demo_search.py` is a **demo-only** stand-in until the team's engine
-(`src/c4/search.py`) is in the repository; no experiment uses it.
+The demo has its own small search (`demo/demo_search.py`: negamax alpha-beta with centre-first
+ordering), written before the team's engine (`src/c4/search.py`) was merged. It is kept
+separate on purpose: no experiment uses it, and every reported result comes from `src/c4/search.py`.
 
 ## 4. Repository layout
 
 ```
 src/c4/          config, board, search, agents, features, data, tournament, plotting
 src/c4/eval/     heuristic.py, fuzzy.py, learned.py  — all share eval_fn(board, mark) -> float in [-1, 1]
-experiments/     one script per experiment (E1–E6)
+experiments/     one script per experiment (E0–E6), plus figure scripts
 results/         CSVs + figures (committed)
 data/, models/   git-ignored
 tests/           pytest
