@@ -80,7 +80,10 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | *in progress (Deniz)* |
 
 \*Wall-clock time on an Apple M5 (10 cores, 16 GB). E2b, the E2c cost table and E5 need the final
-models. Full reproducibility record: `report/appendix_b_reproducibility.md`.
+models. E2b also reads `models/e2_decision_tree.joblib` (impurity importance), which only E2 writes:
+run E2 first. The rows `mlp_v1` / `mlp_v2` of `e2c_model_cost.csv` appear only if the older MLPs
+from releases `models-v1` / `models-v2` are saved as `models/final_mlp_v1.joblib` / `final_mlp_v2.joblib`
+(optional; the report does not use them). Full reproducibility record: `report/appendix_b_reproducibility.md`.
 
 ### Trained models (needed for E5/E6)
 

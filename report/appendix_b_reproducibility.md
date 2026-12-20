@@ -53,4 +53,4 @@ python -m c4.data                                                    # CSV -> .n
 \*Wall-clock time on the hardware above. The final models can instead be downloaded:
 `gh release download models-v3 --repo bartuguzelce/connect4-ai --dir models --pattern "*.joblib"`.
 
-Run order matters only where a step reads another step's output: the diagnostics (E2b), the cost table of E2c, the evaluator comparison (E2d) and the tournament need the final models, and `exp2_figures.py` needs the CSVs of E2.
+Run order matters only where a step reads another step's output: the diagnostics (E2b), the cost table of E2c, the evaluator comparison (E2d) and the tournament need the final models; E2b also needs `models/e2_decision_tree.joblib`, which only E2 writes; and `exp2_figures.py` needs the CSVs of E2.
