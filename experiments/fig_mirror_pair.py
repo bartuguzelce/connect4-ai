@@ -77,7 +77,7 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6))
     draw_board(axes[0], board, f"position A\nscore in the data: {s1:+.3f}")
     draw_board(axes[1], mirror, f"position B = mirror image of A\nscore in the data: {s2:+.3f}")
-    fig.suptitle("A mirror pair from the 10M evaluated set: same game value, so always in the same split",
+    fig.suptitle("A mirror pair: same true game value, but the dataset's estimated scores differ",
                  fontsize=11)
     fig.text(0.5, 0.01, "red = first player, yellow = second player; scores are from the first player's view",
              ha="center", fontsize=8, color="#555555")

@@ -227,7 +227,7 @@ def draw_f5(summary: pd.DataFrame, path: Path) -> None:
         ax.grid(False)
     fig.colorbar(image, ax=list(axes[0]), shrink=0.8, label="Win rate (draws included in game count)")
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=config.FIGURE_DPI)
+    fig.savefig(path, dpi=config.FIGURE_DPI, bbox_inches="tight")  # keeps the panel titles inside the image
     plt.close(fig)
 
 
