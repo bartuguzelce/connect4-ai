@@ -3,7 +3,7 @@
 <!-- Author: Bartu. Structure follows the reproducibility record of the Week 14 lecture
      (data → training and testing → evaluation). -->
 
-All code, results and figures are in the GitHub repository `bartuguzelce/connect4-ai` (private; access on request). Every experiment is one command that writes a CSV to `results/` and a figure to `results/figures/`; every number in the report comes from one of these CSVs. Trained models are published as GitHub releases rather than committed to the repository.
+All code, results and figures are in the GitHub repository `bartuguzelce/connect4-ai` (https://github.com/bartuguzelce/connect4-ai). Every experiment is one command that writes a CSV to `results/` and a figure to `results/figures/`; every number in the report comes from one of these CSVs. Trained models are published as GitHub releases rather than committed to the repository.
 
 ## B.1 Record
 

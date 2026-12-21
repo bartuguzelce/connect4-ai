@@ -363,7 +363,7 @@ class LearnedEval:
 | 7 Ara | Sunum tarihi 23 Aralık | ✅ Kesin |
 | 7 Ara | Fuzzy modülü | ✅ Kalıyor, kesilmeyecek |
 | 7 Ara | Ortam: VS Code + GitHub | ✅ Kesin |
-| 7 Ara | GitHub reposu: `bartuguzelce/connect4-ai` (private) | ✅ Açıldı; Ataberk ve Deniz collaborator; PR #1 (veri bulguları, `data.py`, `features.py`) `main`'e merge edildi; ekip rehberi gönderildi |
+| 7 Ara | GitHub reposu: `bartuguzelce/connect4-ai` (7 Ara'dan beri herkese açık) | ✅ Açıldı; Ataberk ve Deniz collaborator; PR #1 (veri bulguları, `data.py`, `features.py`) `main`'e merge edildi; ekip rehberi gönderildi |
 
 ### 12.1 Veri formatı — doğrulanmış bulgular (2026-12-07, Bartu; sayılar 8 Ara'da `results/e0_data_audit.csv` ile yeniden üretildi)
 
