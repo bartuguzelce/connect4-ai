@@ -1,7 +1,7 @@
 # Appendix B. Reproducibility
 
 <!-- Author: Bartu. Structure follows the reproducibility record of the Week 14 lecture
-     (data → training and testing → evaluation). Deniz: add the CPU model of the E5/E6 machine to the Hardware row. -->
+     (data → training and testing → evaluation). -->
 
 All code, results and figures are in the GitHub repository `bartuguzelce/connect4-ai` (private; access on request). Every experiment is one command that writes a CSV to `results/` and a figure to `results/figures/`; every number in the report comes from one of these CSVs. Trained models are published as GitHub releases rather than committed to the repository.
 
@@ -13,7 +13,7 @@ All code, results and figures are in the GitHub repository `bartuguzelce/connect
 | **Splits** | One test set of 200,000 mirror groups (214,876 positions), defined by `data.final_split` with seed 42 and held out before any model selection; training pool 8,785,123 positions. Cross-validation: `GroupKFold(5, shuffle=True, random_state=42)` by mirror group. |
 | **Models** | Hyperparameters in `experiments/exp2_train_models.py` (grids) and `experiments/exp3_learning_curve.py` (selected values); final models from `experiments/train_final_models.py`, released as `models-v3` (repository commit `fac3f8f`). Earlier versions `models-v1` and `models-v2` are kept for comparison. |
 | **Software** | Python 3.11.18; numpy 2.4.6, pandas 3.1.2, scikit-learn 1.9.1, matplotlib 3.11.2, joblib 1.6.0, kaggle-environments 1.33.3, pytest 9.2.0 (all pinned in `requirements.txt`). Model files load only with the pinned scikit-learn version. |
-| **Hardware** | Apple M5 (10 cores), 16 GB RAM, macOS 27.2.1. E2 needed at most 3.2 GB of memory; the runs on all 8.8M positions need more (not measured), but fit in 16 GB. The committed tournament results (E5, E6) come from a second machine (Windows, Python 3.11.9), with four parallel processes in both modes; the settings and model hashes are stored in `e5_depth.json` and `e5_time.json`. |
+| **Hardware** | Apple M5 (10 cores), 16 GB RAM, macOS 27.2.1. E2 needed at most 3.2 GB of memory; the runs on all 8.8M positions need more (not measured), but fit in 16 GB. The committed tournament results (E5, E6) come from a second machine (Intel Core i5-13500H, Windows, Python 3.11.9), with four parallel processes in both modes; the settings and model hashes are stored in `e5_depth.json` and `e5_time.json`. |
 | **Seeds** | `SEED = 42` in `src/c4/config.py`, used for every sample, split and model. |
 | **Evaluation** | Metrics: ROC-AUC (primary), accuracy, macro-F1, precision, recall, specificity, balanced accuracy at threshold 0.5, Brier score and expected calibration error (10 equal-width bins). Timing: median of single-position calls on one thread. |
 | **Tests** | `pytest` (148 tests) checks the data format, features, splits, grouped early stopping, all evaluators, the board rules, the search engine, the agents, the tournament loop and the experiment helpers. |
