@@ -1,0 +1,16 @@
+## 5.1 Search
+
+<!-- Author: Ataberk. DRAFT written with Claude, to be revised by Ataberk before merge.
+     Code: src/c4/search.py, src/c4/board.py. Results of E1 are in Section 7.1. -->
+
+The search engine is the fixed part of every agent: it takes a position, the player to move and an evaluation function, and returns a move. It never looks inside the evaluation function, so evaluators can be exchanged without changing the search.
+
+**Terminal positions are scored exactly.** A position where a player has just completed four in a row, or where the board is full, is scored by the engine: a win +1000 − *ply*, a loss −1000 + *ply*, a draw 0, where *ply* counts the moves since the root. Subtracting the ply prefers a faster win and a slower loss. Since evaluators return values in [−1, 1], a proven result always outranks an estimate. The evaluation function is called only at non-terminal positions at the depth limit, which is why the learned models were trained only on unfinished positions (Section 4.1).
+
+**Rule (a): leaves are scored from the root player's view.** At a leaf the engine calls `eval_fn(board, root_mark)`, with the mark of the player searching for a move, whoever is to move at that leaf. The root player maximises and the opponent minimises; no sign is flipped. The alternative, negamax, scores each leaf from the side to move and flips the sign at every level, which is only correct if the evaluator is exactly zero-sum, f(b, 1) = −f(b, 2). The window heuristic is not (it counts only the root player's centre pieces), so rule (a) gives every evaluator the same question: how good is this position for me? The learned evaluators answer it by flipping the sign when the mark is not the side to move (Section 5.3).
+
+**Alpha-beta with centre-out move ordering.** `alphabeta` returns the same value as `minimax` but prunes (Section 3). Good moves must come first to prune much, and without knowing the position the centre is the best guess: the centre column lies on 51 of the 69 lines of four, an edge column on only 15. The engine therefore tries columns in the order (3, 2, 4, 1, 5, 0, 6), which costs nothing to compute. With `ordering=False` it uses 0–6, the order of plain minimax, so E1 can measure pruning and ordering separately.
+
+**Iterative deepening under a time limit.** `iterative_deepening` runs alpha-beta at depth 1, 2, 3, … and returns the deepest completed search. Depth 1 always completes, so a legal move is always returned. A search cut off by the deadline is discarded, because its tree is incomplete. The best move of the previous depth is tried first at the root, and the loop stops early once a win or loss is proven. Every search returns the move, its value, the nodes visited (root included), the depth reached and the time used.
+
+**Experiment E1 (RQ1).** We generated 50 positions by playing 6–12 random moves from the empty board (seed 42), discarding games that ended on the way. For each position and depth 1–7 we ran minimax (to depth 5 only, as its cost grows about sevenfold per ply), alpha-beta with columns 0–6, and alpha-beta with centre-out ordering, all with the heuristic evaluator, and recorded nodes and time. The script stops if the three searches ever return different values, so every run also checks correctness.
