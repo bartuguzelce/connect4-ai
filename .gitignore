@@ -28,3 +28,6 @@ kaggle.json
 
 # Demo games exported as GIF (keep the one you need for the slides under another name)
 slides/demo_game_*.gif
+
+# Local E5 checkpoints
+results/**/.e5_*.sqlite3*

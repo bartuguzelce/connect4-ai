@@ -85,6 +85,30 @@ run E2 first. The rows `mlp_v1` / `mlp_v2` of `e2c_model_cost.csv` appear only i
 from releases `models-v1` / `models-v2` are saved as `models/final_mlp_v1.joblib` / `final_mlp_v2.joblib`
 (optional; the report does not use them). Full reproducibility record: `report/appendix_b_reproducibility.md`.
 
+### E5 tournament and E6 speed analysis
+
+After installing the dependencies and placing the four models-v3 files in `models/`, run:
+
+```bash
+python experiments/exp5_tournament.py --mode depth --workers 4
+python experiments/exp5_tournament.py --mode time --seconds 0.25 --workers 4
+python experiments/exp6_speed_vs_strength.py
+```
+
+The depth run uses depth 4. The time run uses iterative deepening with the requested budget.
+These settings apply to the seven alpha-beta evaluators, with random and stock Kaggle negamax as fixed
+references. Each of the 49 ordered two-move openings is played in both player orders per matchup
+(98 games per pair, 3,528 per mode). Run both modes sequentially on the same machine when comparing
+move times. The time budget and worker count are configurable.
+
+Completed games are checkpointed. To continue an interrupted run, repeat the same command. The completed
+run writes game and move CSVs, a settings JSON, the E5 summary, and F5. E6 reads the E5 CSVs and the
+single-position evaluation costs from E2d. It writes the speed–strength CSV and F6. Win rates divide wins
+by all games, including draws. Wilson intervals are descriptive because colors share opening positions.
+
+For a quick timing check, pass `--openings 1 --output-dir results/e5-pilot` to each E5 command, and
+`--output-dir results/e5-pilot` to E6. Use a separate directory for each set of run settings.
+
 ### Trained models (needed for E5/E6)
 
 The final learned evaluation functions are not in git (`models/` is ignored). Download them
