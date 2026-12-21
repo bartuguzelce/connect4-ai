@@ -17,7 +17,7 @@ A position and its left–right mirror image have the same value (Figure 1). The
 
 ![Figure 1](../results/figures/f_data_mirror_pair.png)
 
-**Figure 1.** A position from the data and its mirror image. Both have the same game value and always share a split; their scores in the data differ slightly (−0.733 and −0.837), because the labels are estimates.
+**Figure 1.** A position from the data and its mirror image. Both have the same true game value and always share a split; their scores in the data differ slightly (−0.733 and −0.837), because the labels are estimates.
 
 ## 4.3 Limitations of the labels
 
