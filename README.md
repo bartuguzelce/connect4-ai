@@ -76,14 +76,15 @@ figure to `results/figures/`. Seed: `SEED = 42` in `src/c4/config.py`.
 | Figures | Redraws every data and model figure from the CSVs (no training) with the shared style; `--with-data` adds the mirror-pair figure | `python experiments/make_figures.py --with-data` | `f2*.png`, `f3_learning_curve.png`, `f4_leakage.png`, `f_cm_confusion.png`, `f_data_mirror_pair.png` | 10 s |
 | Fuzzy figure | Open-three membership functions of both fuzzy evaluators | `python experiments/plot_fuzzy_memberships.py` | `fuzzy_threat_memberships.png` | 2 s |
 | E5 smoke | Small equal-depth tournament (heuristic, Mamdani, Sugeno at depth 4, 24 games) | `python experiments/exp5_smoke.py` | `e5_smoke_games.csv`, `e5_smoke_moves.csv` | 2 s |
-| E5 | Tournament (equal depth / equal time) | `python experiments/exp5_tournament.py` | `e5_tournament.csv`, F5 | *in progress (Deniz)* |
-| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | *in progress (Deniz)* |
+| E5 | Tournament: 9 agents, equal depth 4 and equal time 0.25 s per move | `python experiments/exp5_tournament.py --mode depth --workers 4`, then `--mode time --seconds 0.25 --workers 4` | `e5_depth*`, `e5_time*`, `e5_tournament.csv`, F5 | 40 min + 1 h (Windows machine) |
+| E6 | Speed vs. strength | `python experiments/exp6_speed_vs_strength.py` | `e6_speed_strength.csv`, F6 | 2 s |
 
 \*Wall-clock time on an Apple M5 (10 cores, 16 GB). E2b, the E2c cost table and E5 need the final
 models. E2b also reads `models/e2_decision_tree.joblib` (impurity importance), which only E2 writes:
 run E2 first. The rows `mlp_v1` / `mlp_v2` of `e2c_model_cost.csv` appear only if the older MLPs
 from releases `models-v1` / `models-v2` are saved as `models/final_mlp_v1.joblib` / `final_mlp_v2.joblib`
-(optional; the report does not use them). Full reproducibility record: `report/appendix_b_reproducibility.md`.
+(optional; the report does not use them). The committed E5 results come from a second machine (Windows, Python 3.11.9;
+settings in `e5_depth.json` and `e5_time.json`). Full reproducibility record: `report/appendix_b_reproducibility.md`.
 
 ### E5 tournament and E6 speed analysis
 
