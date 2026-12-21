@@ -1,7 +1,12 @@
 # Connect X (Goal 4): A Game-Playing Agent with Evaluation Functions Built from Search, Fuzzy Logic and Machine Learning
 
 Term project — Artificial Intelligence, Fenerbahçe University, 2026–2027 Fall.
-Team: Bartu Güzelce · Ataberk Alkan · Deniz Mercan.
+
+| Team member | GitHub | Work |
+|---|---|---|
+| Ataberk Alkan | [ataberkk24](https://github.com/ataberkk24) | Game engine, alpha-beta search, agents, search experiment (E1) |
+| Bartu Güzelce | [bartuguzelce](https://github.com/bartuguzelce) | Data, features, learned models and their validation (E2–E4) |
+| Deniz Mercan | [mikorliva05](https://github.com/mikorliva05) | Heuristic, fuzzy logic, tournament and speed–strength analysis (E5–E6) |
 
 A fixed alpha-beta search engine plays Connect Four (6×7, four in a row) while the
 **evaluation function** is swapped between three families: a hand-crafted heuristic,
